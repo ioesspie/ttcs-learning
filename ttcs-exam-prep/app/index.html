@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTCS Exam Prep — Interactive Learning &amp; Testing System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">TTCS</span>
+      <div>
+        <h1>Tools &amp; Techniques in Computer Science</h1>
+        <p class="subtitle">University of Bucharest (FMI) &bull; Exam: Dec 7, 2026 &bull; Prof. Vlad Olaru</p>
+      </div>
+    </div>
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+      <button class="nav-btn" data-view="learn">Learn / Roadmap</button>
+      <button class="nav-btn" data-view="practice">Topic Practice</button>
+      <button class="nav-btn" data-view="mock">Mock Exams</button>
+      <button class="nav-btn" data-view="checklist">Syllabus Checklist</button>
+      <button class="nav-btn" data-view="errata">Errata &amp; Traps</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="banner-notice">
+        <strong>Course Verification Note:</strong> Built from your 11 uploaded <em>Tools and Techniques in Computer Science</em> decks (Courses 1–11, 252 slides).
+        If your exam covers extra topics from Lectures 12+ or labs, check the <strong>Syllabus Audit</strong>.
+      </div>
+
+      <div id="dashboard-continue-card" class="card continue-card">
+        <div class="continue-info">
+          <div class="kpi-label">Guided Learning Path</div>
+          <h2 id="continue-title">Start Module 1, Lesson 1</h2>
+          <p id="continue-sub" class="muted">48 bite-sized interactive lessons across Modules M1–M12 (M11–M12 Bonus)</p>
+          <div class="progress-track" style="max-width: 440px; margin-top: 8px;">
+            <div id="continue-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-continue-learning" class="btn btn-primary">Continue Learning &rarr;</button>
+          <button id="btn-open-roadmap" class="btn btn-secondary">View Roadmap</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Lessons Completed</div>
+          <div id="kpi-lessons" class="kpi-value">0 / 48</div>
+          <div id="kpi-lessons-sub" class="kpi-sub">0% of Learning Path</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Readiness Score</div>
+          <div id="kpi-readiness" class="kpi-value">0%</div>
+          <div id="kpi-grade" class="kpi-sub">Est. Grade: -- / 10</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Questions Attempted</div>
+          <div id="kpi-attempted" class="kpi-value">0 / 159</div>
+          <div id="kpi-accuracy" class="kpi-sub">Overall Accuracy: --%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Syllabus Checklist</div>
+          <div id="kpi-checklist" class="kpi-value">0%</div>
+          <div id="kpi-checklist-sub" class="kpi-sub">0 / 63 items mastered</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Due for Review</div>
+          <div id="kpi-due" class="kpi-value">0</div>
+          <div class="kpi-sub">Spaced-repetition queue</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Mastery by Module (M1–M12)</h2>
+          </div>
+          <div id="module-mastery-list" class="mastery-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Difficulty Breakdown &amp; Trend</h2>
+          </div>
+          <div id="difficulty-breakdown" class="diff-grid"></div>
+          <h3 class="sub-heading">Recent Sessions &amp; Mock Exams</h3>
+          <div id="history-trend" class="history-list"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Weakness Radar</h2>
+            <button id="btn-adaptive-drill" class="btn btn-primary">Start Adaptive Weakness Drill</button>
+          </div>
+          <p class="muted">Concepts ranked by mistakes, low accuracy, and overdue spaced repetition.</p>
+          <div id="weakness-list" class="weakness-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Progress Backup &amp; Persistence</h2>
+          </div>
+          <p class="muted">Progress auto-saves in your browser's local storage. Export a JSON snapshot to back up or transfer devices.</p>
+          <div class="btn-row">
+            <button id="btn-export" class="btn btn-secondary">Export Progress (.json)</button>
+            <label class="btn btn-secondary file-label">
+              Import Progress (.json)
+              <input id="input-import" type="file" accept=".json" hidden />
+            </label>
+            <button id="btn-reset" class="btn btn-danger">Reset All Progress</button>
+          </div>
+          <div id="storage-status" class="muted small-mt"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEARN / ROADMAP VIEW -->
+    <section id="view-learn" class="view">
+      <div class="learn-layout">
+        <aside class="card roadmap-sidebar">
+          <div class="card-header">
+            <h2>Learning Road</h2>
+            <span id="learn-overall-badge" class="badge">0 / 48</span>
+          </div>
+          <p class="muted" style="margin-top:0;">Work step-by-step from M1 to M12 (M11–M12 are Bonus Exam Labs), or jump to any module.</p>
+          <div id="roadmap-list" class="roadmap-list"></div>
+        </aside>
+
+        <article id="lesson-reader" class="card lesson-reader"></article>
+      </div>
+    </section>
+
+    <!-- TOPIC PRACTICE VIEW -->
+    <section id="view-practice" class="view">
+      <div id="practice-setup" class="card">
+        <div class="card-header">
+          <h2>Configure Topic Practice / Interleaved Drill</h2>
+          <div class="btn-row">
+            <button id="btn-select-all-mods" class="btn btn-ghost">Select All</button>
+            <button id="btn-clear-mods" class="btn btn-ghost">Clear</button>
+          </div>
+        </div>
+        <div id="practice-module-chips" class="chip-grid"></div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="filter-difficulty">Difficulty</label>
+            <select id="filter-difficulty">
+              <option value="all">All Levels (Progressive)</option>
+              <option value="fundamental">Fundamental</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-type">Question Type</label>
+            <select id="filter-type">
+              <option value="all">All Types (MCQ, T/F, Short)</option>
+              <option value="mcq">Multiple Choice</option>
+              <option value="tf">True / False</option>
+              <option value="short">Short Answer / Calculation</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-mode">Selection Mode</label>
+            <select id="filter-mode">
+              <option value="standard">Standard (Prioritize Due/Unseen)</option>
+              <option value="missed">Missed / Weak Only</option>
+              <option value="unseen">Unseen Only</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-count">Count</label>
+            <select id="filter-count">
+              <option value="5">5 Questions</option>
+              <option value="10" selected>10 Questions</option>
+              <option value="20">20 Questions</option>
+              <option value="all">All Matching</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-start-practice" class="btn btn-primary">Start Practice Session</button>
+          <span id="practice-match-count" class="muted"></span>
+        </div>
+      </div>
+
+      <div id="practice-runner" class="hidden">
+        <div class="runner-bar card">
+          <div>
+            <span id="practice-progress-text" class="badge">Question 1 / 10</span>
+            <span id="practice-meta-badge" class="badge badge-outline"></span>
+          </div>
+          <button id="btn-exit-practice" class="btn btn-ghost">Exit Session</button>
+        </div>
+
+        <div id="practice-question-card" class="card question-card"></div>
+
+        <div id="practice-summary" class="card hidden"></div>
+      </div>
+    </section>
+
+    <!-- MOCK EXAM VIEW -->
+    <section id="view-mock" class="view">
+      <div id="mock-selector">
+        <div class="card">
+          <h2>Examination Simulator</h2>
+          <p class="muted">Realistic multi-chapter exams mixing theory, calculations, command traces, and unseen synthesis questions. Answers are graded only after submission.</p>
+          <label class="toggle-line">
+            <input type="checkbox" id="mock-timed-toggle" checked />
+            <span>Enable countdown timer (recommended for exam realism)</span>
+          </label>
+        </div>
+        <div id="mock-exam-cards" class="mock-grid"></div>
+      </div>
+
+      <div id="mock-runner" class="hidden">
+        <div class="runner-bar card">
+          <div>
+            <strong id="mock-active-title">Mock Exam</strong>
+            <span id="mock-progress-text" class="badge">1 / 24</span>
+          </div>
+          <div class="mock-controls">
+            <span id="mock-timer" class="timer-pill">45:00</span>
+            <button id="btn-finish-mock" class="btn btn-primary">Submit &amp; Grade Exam</button>
+            <button id="btn-abort-mock" class="btn btn-ghost">Abort</button>
+          </div>
+        </div>
+
+        <div class="mock-layout">
+          <div id="mock-question-card" class="card question-card"></div>
+          <aside class="card palette-card">
+            <h3>Question Palette</h3>
+            <div id="mock-palette" class="palette-grid"></div>
+            <div class="palette-legend">
+              <span><i class="dot dot-ans"></i> Answered</span>
+              <span><i class="dot dot-flag"></i> Flagged</span>
+              <span><i class="dot dot-cur"></i> Current</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="mock-report" class="hidden"></div>
+    </section>
+
+    <!-- SYLLABUS CHECKLIST VIEW -->
+    <section id="view-checklist" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Master Syllabus Checklist</h2>
+            <p class="muted">Track conceptual mastery across all 10 TTCS modules (Lectures 1–11).</p>
+          </div>
+          <div id="checklist-overall-badge" class="badge">0% Complete</div>
+        </div>
+        <div id="checklist-container"></div>
+      </div>
+    </section>
+
+    <!-- ERRATA & TRAPS VIEW -->
+    <section id="view-errata" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Slide Errata, Ambiguities &amp; Classic Exam Traps</h2>
+          <select id="errata-module-filter">
+            <option value="all">All Modules</option>
+          </select>
+        </div>
+        <p class="muted">Verified discrepancies and precision notes extracted from the 11 lecture PDFs so you don't lose marks on subtle exam questions.</p>
+        <div id="errata-list" class="errata-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/modules.js"></script>
+  <script src="data/lessons_1_2.js"></script>
+  <script src="data/lessons_3_4.js"></script>
+  <script src="data/lessons_5_6.js"></script>
+  <script src="data/lessons_7_8.js"></script>
+  <script src="data/lessons_9_10.js"></script>
+  <script src="data/lessons_11_12.js"></script>
+  <script src="data/questions_1_5.js"></script>
+  <script src="data/questions_6_10.js"></script>
+  <script src="data/questions_11_12.js"></script>
+  <script src="data/mock_exams.js"></script>
+  <script src="widgets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
