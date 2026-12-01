@@ -7,6 +7,7 @@ window.TTCS_LESSONS_9_10 = [
     title: "From C Source to Process: Compiling, Linking & Dynamic Loading",
     readMinutes: 6,
     lectureRefs: "Lecture 10, Slides 3–9 & 14",
+    interactiveWidget: "compilation-pipeline-anim",
     intuition: "Turning `hello.c` into a running program is a two-act play: **compiling** translates each `.c` source file into machine-code `.o` object puzzle pieces, and **linking** snaps those `.o` pieces together with prebuilt libraries. You can either glue all library pieces permanently inside your binary (**static**), or leave small IOU stubs that fetch shared `.so` libraries at load time or on demand at run time (**dynamic**).",
     sections: [
       {
@@ -204,6 +205,7 @@ window.TTCS_LESSONS_9_10 = [
     title: "Networks, RFCs & OSI (7) vs. DoD (4) Layers",
     readMinutes: 6,
     lectureRefs: "Lecture 11, Slides 3–7",
+    interactiveWidget: "network-encapsulation-anim",
     intuition: "When two processes run on the *same* machine, the kernel acts as a trusted postman using a pipe (`|`). When they sit on *different* machines across cables, Wi-Fi, and unreliable routers, nobody owns the whole path—so engineers split the problem into a **layered protocol stack**, just like shipping a letter (write message -> put in addressed envelope -> hand to postal truck -> drive on asphalt roads).",
     sections: [
       {

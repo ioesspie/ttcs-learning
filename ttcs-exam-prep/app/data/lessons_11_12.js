@@ -113,6 +113,7 @@ window.TTCS_LESSONS_11_12 = [
     title: "Branching, Merging & Resolving Merge Conflicts",
     readMinutes: 7,
     lectureRefs: "Bonus Module (FMI TTCS Labs & Pro Git)",
+    interactiveWidget: "git-branch-merge-anim",
     intuition: "Think of a Git **branch** not as a heavy folder copy, but as a lightweight **sticky note pointer** (`main`, `feature-login`) stuck onto one commit! Creating a branch takes zero milliseconds because Git just writes a 41-byte pointer file. And **`HEAD`** is simply the arrow showing which branch sticky note you currently have checked out.",
     sections: [
       {
@@ -211,6 +212,7 @@ window.TTCS_LESSONS_11_12 = [
     title: "Secure Remote Access: SSH, Key Pairs, scp & sftp",
     readMinutes: 6,
     lectureRefs: "Bonus Module (connects to Lecture 7 ssh.service & Lecture 11)",
+    interactiveWidget: "ssh-handshake-anim",
     intuition: "Remember `telnet` in Lecture 11? Everything you typed—including your password!—traveled across the network in plain text. **SSH (Secure Shell, TCP port 22)** encrypts the entire session. Even better, with **SSH public-key authentication**, you put a digital padlock (`id_*.pub`) on the remote server while keeping the matching private key (`id_*`) strictly on your own laptop.",
     sections: [
       {

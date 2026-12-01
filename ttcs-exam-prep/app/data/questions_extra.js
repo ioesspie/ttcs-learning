@@ -1,0 +1,1025 @@
+window.TTCS_QUESTIONS_EXTRA = [
+  // ======================== MODULE 1 (4 questions: M1-L1 .. M1-L4) ========================
+  {
+    id: "EX-M1-01",
+    moduleId: 1,
+    lessonId: "M1-L1",
+    conceptIds: ["interrupt", "dma", "kernel"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "Hardware interrupts vs. polling",
+    lectureRef: "Course 1, Slides 5–6; Lecture 2, Slide 6",
+    prompt: "When a disk controller finishes transferring a 4 KiB block via **DMA** into RAM, how does it notify the CPU that the data is ready without the CPU wasting cycles polling in a loop?",
+    options: [
+      "It asserts a hardware **interrupt (IRQ)** signal line so the CPU pauses its current thread and runs the kernel's Interrupt Service Routine.",
+      "It writes directly into `/etc/passwd`.",
+      "It reboots the motherboard into BIOS Real Mode.",
+      "It launches `/bin/bash` in user space."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`/etc/passwd` is a user-space text file, unrelated to hardware I/O completion.",
+      "2": "Rebooting would wipe RAM.",
+      "3": "Device controllers communicate with the kernel via IRQ lines, not by launching shells."
+    },
+    explanation: "Course 1 Slide 6: DMA transfers data directly between the device controller and memory, then the controller raises a **hardware interrupt** so the interrupt-driven kernel can wake the waiting process.",
+    revisionTip: "Review Module 1 Lesson 1 (DMA & Hardware Interrupts) and the animated CPU/Bus/DMA Lab."
+  },
+  {
+    id: "EX-M1-02",
+    moduleId: 1,
+    lessonId: "M1-L2",
+    conceptIds: ["mbr", "gpt", "uefi", "bios"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "MBR vs. GPT architecture & limits",
+    lectureRef: "Lecture 2, Slides 3–4",
+    prompt: "Why do modern UEFI computers replace **MBR** (sector 0) with **GPT (GUID Partition Table)**?",
+    options: [
+      "GPT eliminates MBR's 2 TiB size limit and 4-primary-partition limit (supporting 64-bit LBA, 128 flat partitions, CRC32 checksums, and a backup table at the end of the disk).",
+      "GPT stores the entire Linux kernel inside the 446-byte bootstrap field of sector 0.",
+      "MBR can only format `ext4` partitions, whereas GPT supports `ntfs`.",
+      "GPT removes the need for any bootloader like GRUB or `.efi` files."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "446-byte bootstrap code is MBR's layout; GPT boots `.efi` files from a FAT32 EFI System Partition (ESP).",
+      "2": "Partition tables describe partition bounds, not a restriction to `ext4` vs `ntfs`.",
+      "3": "UEFI+GPT still uses an `.efi` bootloader (e.g., `grubx64.efi`) inside the ESP."
+    },
+    explanation: "MBR uses 32-bit LBA sector counts (capping disks at 2 TiB) and allocates just 64 bytes in sector 0 for 4 primary entries (requiring extended/logical partitions for 5+), with no backup or checksums. GPT uses 64-bit LBAs (~9.4 ZB), 128 default flat entries, unique 128-bit GUIDs, CRC32 integrity checks, a backup GPT at disk end, and a Protective MBR in LBA 0.",
+    revisionTip: "Review Module 1 Lesson 2 (`MBR` vs. `GPT` table & Disk Sector 0 Inspector)."
+  },
+  {
+    id: "EX-M1-03",
+    moduleId: 1,
+    lessonId: "M1-L3",
+    conceptIds: ["kernel", "init-pid1", "runlevels"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "Kernel subsystems & init PID 1",
+    lectureRef: "Lecture 2, Slide 6",
+    prompt: "True or False: After `/boot/vmlinuz` initializes hardware and launches PID 1 (`/sbin/init`), the Linux kernel exits from RAM so user programs have more memory.",
+    correctBool: false,
+    explanation: "**False.** The kernel is the *one program running continuously* on the machine (Course 1 Slide 9 & Lecture 2 Slide 6); it remains resident in memory as an interrupt-driven program managing syscalls, processes, memory, and devices.",
+    revisionTip: "Review Module 1 Lessons 1 & 3 (Kernel definition and boot sequence)."
+  },
+  {
+    id: "EX-M1-04",
+    moduleId: 1,
+    lessonId: "M1-L4",
+    conceptIds: ["getty-login", "uid-gid"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "/etc/passwd vs. /etc/shadow separation",
+    lectureRef: "Lecture 2, Slides 9–13",
+    prompt: "During Linux text login, why are encrypted password hashes stored in `/etc/shadow` instead of directly inside `/etc/passwd`?",
+    options: [
+      "`/etc/passwd` must be world-readable so utilities like `ls -l` can map UIDs to usernames, whereas `/etc/shadow` restricts password hashes to `root` only.",
+      "`/etc/passwd` can only store binary ELF executables.",
+      "`/etc/shadow` is deleted automatically after `getty` starts.",
+      "Only GUI display managers (`gdm`) can read `/etc/passwd`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`/etc/passwd` is a plain-text colon-delimited database, not an ELF binary.",
+      "2": "`/etc/shadow` persists on disk so `/bin/login` and `passwd` can verify future logins.",
+      "3": "Every user and text tool (`ls`, `id`, `login`) reads `/etc/passwd`."
+    },
+    explanation: "Putting `x` in field 2 of world-readable `/etc/passwd` while keeping salted password hashes in root-only `/etc/shadow` prevents unprivileged users from harvesting hashes for offline cracking.",
+    revisionTip: "Review Module 1 Lesson 4 (`/etc/passwd` vs. `/etc/shadow`)."
+  },
+
+  // ======================== MODULE 2 (4 questions: M2-L1 .. M2-L4) ========================
+  {
+    id: "EX-M2-01",
+    moduleId: 2,
+    lessonId: "M2-L1",
+    conceptIds: ["uid-gid"],
+    difficulty: "fundamental",
+    type: "short",
+    concept: "UID=0 and primary/supplementary GID inspection",
+    lectureRef: "Lecture 2, Slides 14–15",
+    prompt: "Which command prints your numeric `uid`, primary `gid`, and all supplementary `groups` (used as `/usr/bin/id` in Lecture 2)?",
+    acceptedAnswers: ["id", "/usr/bin/id"],
+    inputPlaceholder: "command name",
+    modelAnswer: "id",
+    explanation: "Running `id` (or `/usr/bin/id`, and `id root` for another user) prints `uid=... gid=... groups=...`, showing both primary and supplementary GIDs.",
+    revisionTip: "Review Module 2 Lesson 1 (`/etc/group` & `/usr/bin/id`)."
+  },
+  {
+    id: "EX-M2-02",
+    moduleId: 2,
+    lessonId: "M2-L2",
+    conceptIds: ["unix-file-types", "inode"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "file(1) magic bytes vs. filename extensions",
+    lectureRef: "Lecture 2, Slide 16; Lecture 3, Slide 12",
+    prompt: "True or False: In Linux, renaming an ELF compiled executable from `a.out` to `photo.jpg` makes the `file` command identify it as a JPEG image.",
+    correctBool: false,
+    explanation: "**False.** Linux treats regular files as unstructured byte streams and ignores filename extensions for file-type detection; `file(1)` inspects header **magic bytes** (`\\x7fELF...`) inside the file.",
+    revisionTip: "Review Module 2 Lesson 2 (7 Unix File Types & `file(1)`)."
+  },
+  {
+    id: "EX-M2-03",
+    moduleId: 2,
+    lessonId: "M2-L3",
+    conceptIds: ["umask", "setuid"],
+    difficulty: "advanced",
+    type: "mcq",
+    concept: "POSIX C permission constants & Sticky Bit",
+    lectureRef: "Lecture 3, Slides 14–15",
+    prompt: "What does setting mode `1777` (`drwxrwxrwt`) on `/tmp` accomplish, and which POSIX C constant represents owner execute permission?",
+    options: [
+      "Sticky bit (`1`) allows anyone to create files in `/tmp` while restricting deletion/renaming to the file owner, dir owner, or `root`; owner execute is `S_IXUSR`.",
+      "Sticky bit makes every binary inside `/tmp` run as `root`; owner execute is `S_IRUSR`.",
+      "Mode `1777` sets Set-UID (`1`); owner execute is `S_IROTH`.",
+      "Sticky bit encrypts `/tmp` automatically; owner execute is `S_IWGRP`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Running binaries as owner is Set-UID (`4`, `S_ISUID`), and `S_IRUSR` is owner read.",
+      "2": "Octal `4` = Set-UID, `2` = Set-GID, `1` = Sticky bit; `S_IROTH` is others read.",
+      "3": "Sticky bit does not encrypt data; `S_IWGRP` is group write."
+    },
+    explanation: "On a shared world-writable directory like `/tmp` (`1777`), the **sticky bit (`1`)** prevents user A from deleting user B's files. In C `<sys/stat.h>`, owner read/write/exec are `S_IRUSR`, `S_IWUSR`, `S_IXUSR`.",
+    revisionTip: "Review Module 2 Lesson 3 (`chmod` special bits & POSIX `S_I*` macros)."
+  },
+  {
+    id: "EX-M2-04",
+    moduleId: 2,
+    lessonId: "M2-L4",
+    conceptIds: ["file-descriptors", "hard-link", "symlink"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "Here-documents (<<) and append redirection (>>)",
+    lectureRef: "Lecture 2, Slides 21–22",
+    prompt: "What does `$ cat << EOF >> notes.txt` do?",
+    options: [
+      "Reads inline lines from the script/terminal up to a line containing `EOF` on `stdin` (FD 0) and **appends** them to `notes.txt` without overwriting existing contents.",
+      "Overwrites `notes.txt` with a file literally named `EOF`.",
+      "Creates a hard link named `EOF` to `notes.txt`.",
+      "Pipes `stderr` into `/etc/passwd`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`<< EOF` is a here-document delimiter, not a filename, and `>>` appends rather than truncates (`>`).",
+      "2": "Hard links are created with `ln`, not `<<`.",
+      "3": "Neither FD 2 nor `/etc/passwd` is referenced."
+    },
+    explanation: "Lecture 2 Slide 21 & Lecture 3 Slide 3: `<< marker` supplies a multi-line **here-document** to `stdin`, and `>>` appends `stdout` to the target file.",
+    revisionTip: "Review Module 2 Lesson 4 (Redirection operators `<`, `<<`, `>`, `>>`)."
+  },
+
+  // ======================== MODULE 3 (4 questions: M3-L1 .. M3-L4) ========================
+  {
+    id: "EX-M3-01",
+    moduleId: 3,
+    lessonId: "M3-L1",
+    conceptIds: ["env-vars", "bash-startup"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "$CPATH, $LIBRARY_PATH vs. $LD_LIBRARY_PATH",
+    lectureRef: "Lecture 3, Slide 5",
+    prompt: "Which environment variable tells the **runtime** dynamic linker (`ld.so`) where to search for `.so` shared libraries when running `./app`, as opposed to compile/link time?",
+    options: [
+      "`LD_LIBRARY_PATH`",
+      "`CPATH`",
+      "`LIBRARY_PATH`",
+      "`PS1`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`CPATH` sets C/C++ `#include` header search paths at compile time.",
+      "2": "`LIBRARY_PATH` is read by `gcc`/`ld` during **compile/link time**, not at runtime.",
+      "3": "`PS1` controls the interactive shell prompt string."
+    },
+    explanation: "Lecture 3 Slide 5 & Lecture 10 Slide 13: `CPATH` (headers) and `LIBRARY_PATH` (compile-time `-L`) are used during build; **`LD_LIBRARY_PATH`** is used when executing the compiled binary.",
+    revisionTip: "Review Module 3 Lesson 1 (Environment Variables) & Module 9 Lesson 2."
+  },
+  {
+    id: "EX-M3-02",
+    moduleId: 3,
+    lessonId: "M3-L2",
+    conceptIds: ["job-control", "pipeline"],
+    difficulty: "fundamental",
+    type: "tf",
+    concept: "Internal shell builtins vs. external binaries",
+    lectureRef: "Lecture 3, Slide 11",
+    prompt: "True or False: `cd` must be implemented as an internal shell builtin rather than an external `/bin/cd` executable because a child process cannot change its parent shell's working directory.",
+    correctBool: true,
+    explanation: "**True.** If `cd` ran in a forked child process, `chdir()` would alter only the child's directory and immediately vanish on exit, leaving the parent shell unchanged. Builtins like `cd`, `export`, `alias`, `fg`, `bg`, and `exec` run inside the shell itself.",
+    revisionTip: "Review Module 3 Lesson 2 (Internal vs. External Commands)."
+  },
+  {
+    id: "EX-M3-03",
+    moduleId: 3,
+    lessonId: "M3-L3",
+    conceptIds: ["glob-vs-regex"],
+    difficulty: "intermediate",
+    type: "short",
+    concept: "ERE one-or-more quantifier vs. glob",
+    lectureRef: "Lecture 4, Slide 4",
+    prompt: "In an **Extended Regular Expression (ERE)** like `grep -E`, which regex matches one or more digits followed by `.log` from start to end of line: write `^[0-9]+\\.log$` or `^[0-9]*\\.log$`?",
+    acceptedAnswers: ["^[0-9]+\\.log$", "^[0-9]+.log$"],
+    inputPlaceholder: "regex",
+    modelAnswer: "^[0-9]+\\.log$",
+    explanation: "`+` means **one or more** of the preceding atom (`[0-9]`), whereas `*` means *zero* or more (which would wrongly match `.log` with zero digits!).",
+    revisionTip: "Review Module 3 Lesson 3 (Glob vs. BRE/ERE Quantifiers) and test it in the Glob vs Regex Lab."
+  },
+  {
+    id: "EX-M3-04",
+    moduleId: 3,
+    lessonId: "M3-L4",
+    conceptIds: ["grep-find"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "find -maxdepth & -iname",
+    lectureRef: "Lecture 4, Slide 6",
+    prompt: "Which `find` command searches **only the current directory and its immediate subdirectories** (max 2 levels deep) for regular files matching `report` case-insensitively?",
+    options: [
+      "`find . -maxdepth 2 -type f -iname '*report*'`",
+      "`grep -r -i 'report' .`",
+      "`find . -type d -name 'report'`",
+      "`ls -d report`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`grep` searches inside file *contents*, not filenames, and doesn't have `-maxdepth 2`.",
+      "2": "`-type d` matches directories only, and `-name` is case-sensitive.",
+      "3": "`ls -d` doesn't recurse 2 levels or match case-insensitively."
+    },
+    explanation: "`-maxdepth 2` bounds recursion depth, `-type f` restricts to regular files, and `-iname` performs case-insensitive glob matching.",
+    revisionTip: "Review Module 3 Lesson 4 (`find` flags)."
+  },
+
+  // ======================== MODULE 4 (4 questions: M4-L1 .. M4-L4) ========================
+  {
+    id: "EX-M4-01",
+    moduleId: 4,
+    lessonId: "M4-L1",
+    conceptIds: ["elf-segments", "c-memory-map"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "ELF .bss section disk size",
+    lectureRef: "Lecture 4, Slide 8",
+    prompt: "True or False: Declaring a huge uninitialized global array `int buf[1000000];` (4 MB) in C increases the compiled ELF executable's size on disk by ~4 MB.",
+    correctBool: false,
+    explanation: "**False.** Uninitialized globals go into the **`.bss`** section, which stores only its byte count in the ELF header (**0 bytes of zeroes stored on disk**) and is zero-allocated by the kernel at load time.",
+    revisionTip: "Review Module 4 Lesson 1 (C 6-Region Memory Map & `.bss`)."
+  },
+  {
+    id: "EX-M4-02",
+    moduleId: 4,
+    lessonId: "M4-L2",
+    conceptIds: ["ipc-models"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "Direct vs. Indirect (Mailbox) IPC",
+    lectureRef: "Lecture 4, Slides 11–13",
+    prompt: "In IPC message passing, what distinguishes **indirect communication** from **direct communication**?",
+    options: [
+      "Indirect communication sends/receives through shared **mailboxes (ports)** (`send(A, msg)`), whereas direct communication explicitly names the peer process (`send(P, msg)`).",
+      "Indirect communication writes directly to `/dev/sda`.",
+      "Direct communication always uses non-blocking `receive()`, while indirect forbids blocking.",
+      "Indirect communication requires processes to share physical pointers without the kernel."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "IPC does not bypass the OS to write raw disk sectors.",
+      "2": "Both direct and indirect communication can use blocking or non-blocking synchronization.",
+      "3": "Sharing pointers without kernel message calls is the **Shared Memory** model."
+    },
+    explanation: "Lecture 4 Slides 11–12: Direct naming uses `send(P, msg)` / `receive(Q, msg)` naming processes; Indirect naming uses shared mailboxes/ports (`send(A, msg)` / `receive(A, msg)`).",
+    revisionTip: "Review Module 4 Lesson 2 (IPC Naming & Synchronization)."
+  },
+  {
+    id: "EX-M4-03",
+    moduleId: 4,
+    lessonId: "M4-L3",
+    conceptIds: ["named-pipe", "unix-signals"],
+    difficulty: "advanced",
+    type: "mcq",
+    concept: "Pipe closed read-end & SIGPIPE",
+    lectureRef: "Lecture 4, Slide 14",
+    prompt: "What happens if Process A writes to a pipe or FIFO after **every reading process has closed its read end**?",
+    options: [
+      "The kernel sends **`SIGPIPE`** to Process A (terminating it by default, or returning `EPIPE` if caught/ignored).",
+      "The kernel silently saves the excess bytes in `/tmp/pipe.bak`.",
+      "The pipe turns into a bidirectional socket automatically.",
+      "Process A blocks forever waiting for `cron`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Pipes live purely in kernel RAM and never spill to `/tmp`.",
+      "2": "Pipes remain unidirectional streams.",
+      "3": "Writing to a broken pipe raises `SIGPIPE` immediately rather than blocking."
+    },
+    explanation: "Test this in the Pipe Animator! When all read ends close, any `write()` raises **`SIGPIPE`**. Conversely, when all write ends close and the buffer drains, `read()` returns `0` (**EOF**).",
+    revisionTip: "Review Module 4 Lesson 3 and experiment with Close Read-End in the Pipe Animator."
+  },
+  {
+    id: "EX-M4-04",
+    moduleId: 4,
+    lessonId: "M4-L4",
+    conceptIds: ["unix-signals", "process", "init-pid1"],
+    difficulty: "intermediate",
+    type: "short",
+    concept: "SIGCHLD kernel signal on child termination",
+    lectureRef: "Lecture 4, Slide 15",
+    prompt: "Which signal name does the Linux kernel automatically send to a parent process when one of its child processes terminates or stops?",
+    acceptedAnswers: ["SIGCHLD", "CHLD"],
+    inputPlaceholder: "SIG...",
+    modelAnswer: "SIGCHLD",
+    explanation: "Lecture 4 Slide 15 lists **`SIGCHLD`** as a kernel-generated signal sent to a parent so it can call `wait()` and reap the child (preventing zombie accumulation).",
+    revisionTip: "Review Module 4 Lesson 4 (Kernel-Generated Signals)."
+  },
+
+  // ======================== MODULE 5 (4 questions: M5-L1 .. M5-L4) ========================
+  {
+    id: "EX-M5-01",
+    moduleId: 5,
+    lessonId: "M5-L1",
+    conceptIds: ["shell-quoting", "shebang"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "$(cmd) command substitution vs. single quotes",
+    lectureRef: "Lecture 5, Slides 9–10",
+    prompt: "What does `echo '$(date +%Y)'` print in Bash?",
+    options: [
+      "Literally `$(date +%Y)` because single quotes prevent all expansion.",
+      "The current 4-digit year (e.g., `2026`).",
+      "An empty string.",
+      "A syntax error because `%` is unescaped."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Command substitution `$(...)` only expands unquoted or inside **double quotes** `\"$(...)\"`, never inside single quotes `'...'`.",
+      "2": "Single quotes preserve every character literally.",
+      "3": "`%` only needs escaping in `crontab`, not inside single quotes in Bash."
+    },
+    explanation: "Inside `'...'`, `$`, `` ` ``, and `\\` lose all special meaning. Use `\"$(date +%Y)\"` if you want command substitution.",
+    revisionTip: "Review Module 5 Lesson 1 (Quoting Rules)."
+  },
+  {
+    id: "EX-M5-02",
+    moduleId: 5,
+    lessonId: "M5-L2",
+    conceptIds: ["shell-test", "special-params"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "test / [ ] file check operators & spacing",
+    lectureRef: "Lecture 5, Slides 20–25",
+    prompt: "Which `if` header correctly checks in POSIX `sh` whether `$path` is an existing **directory**?",
+    options: [
+      "`if [ -d \"$path\" ]; then`",
+      "`if [-d \"$path\"]; then`",
+      "`if [ -f \"$path\" ]; then`",
+      "`if [ \"$path\" -gt 0 ]; then`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Missing spaces next to `[` and `]`—`[` is a command name and requires whitespace around it!",
+      "2": "`-f` tests for a **regular file**, whereas `-d` tests for a **directory**.",
+      "3": "`-gt` is an integer comparison operator."
+    },
+    explanation: "`[` is a builtin command requiring spaces around brackets (`[ -d \"$path\" ]`), and `-d` tests directory existence (`-e` exists, `-f` regular file).",
+    revisionTip: "Review Module 5 Lesson 2 (`test` / `[ ]` operators)."
+  },
+  {
+    id: "EX-M5-03",
+    moduleId: 5,
+    lessonId: "M5-L3",
+    conceptIds: ["shell-loops-case", "glob-vs-regex"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "case ... esac pattern matching",
+    lectureRef: "Lecture 5, Slides 32–33",
+    prompt: "True or False: In a shell `case \"$ext\" in *.tar.gz|*.tgz) ... ;; esac` statement, the patterns use **shell globs** (not regular expressions), and each branch ends with `;;`.",
+    correctBool: true,
+    explanation: "**True.** `case` matches the target string against shell glob patterns (`*`, `?`, `[...]`) separated by `|` and terminates each branch with `;;` (closing the block with `esac`).",
+    revisionTip: "Review Module 5 Lesson 3 (`case ... esac`)."
+  },
+  {
+    id: "EX-M5-04",
+    moduleId: 5,
+    lessonId: "M5-L4",
+    conceptIds: ["shell-functions"],
+    difficulty: "fundamental",
+    type: "short",
+    concept: "Tracing shell scripts with sh -x",
+    lectureRef: "Lecture 5, Slide 41",
+    prompt: "Which single-letter option flag passed to `sh` (e.g. `sh <flag> script.sh`) prints each expanded command to `stderr` prefixed with `+` as it executes?",
+    acceptedAnswers: ["-x", "x"],
+    inputPlaceholder: "-?",
+    modelAnswer: "-x",
+    explanation: "Lecture 5 Slide 41: running `sh -x script.sh` (or `set -x` inside a script) enables execution tracing for debugging.",
+    revisionTip: "Review Module 5 Lesson 4 (Debugging with `sh -x`)."
+  },
+
+  // ======================== MODULE 6 (4 questions: M6-L1 .. M6-L4) ========================
+  {
+    id: "EX-M6-01",
+    moduleId: 6,
+    lessonId: "M6-L1",
+    conceptIds: ["text-filters"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "cut -s suppressing delimiter-less lines",
+    lectureRef: "Lecture 6, Slides 4–6",
+    prompt: "If `data.txt` contains a header line `SUMMARY` (no colon) followed by `alice:10`, what does `cut -d: -f2 -s data.txt` output?",
+    options: [
+      "`10` only (`-s` suppresses lines that contain no delimiter).",
+      "`SUMMARY` followed by `10`.",
+      "An error because `SUMMARY` has no colon.",
+      "`alice` only."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Without `-s`, `cut` prints delimiter-less lines unchanged (`SUMMARY`), whereas `-s` (`--only-delimited`) skips them.",
+      "2": "`cut` never errors on lines missing the delimiter.",
+      "3": "`-f2` selects field 2 (`10`), not field 1 (`alice`)."
+    },
+    explanation: "Lecture 6 Slide 6: by default `cut` passes through lines lacking the delimiter; **`-s`** suppresses those lines.",
+    revisionTip: "Review Module 6 Lesson 1 (`cut` flags `-d`, `-f`, `-s`)."
+  },
+  {
+    id: "EX-M6-02",
+    moduleId: 6,
+    lessonId: "M6-L2",
+    conceptIds: ["bc-tr"],
+    difficulty: "fundamental",
+    type: "short",
+    concept: "tr -s squeeze repeated characters",
+    lectureRef: "Lecture 6, Slides 18–19",
+    prompt: "What does `echo 'a    b  c' | tr -s ' '` output?",
+    acceptedAnswers: ["a b c"],
+    inputPlaceholder: "exact output",
+    modelAnswer: "a b c",
+    explanation: "`tr -s ' '` **squeezes** consecutive occurrences of `' '` into a single space, turning `'a    b  c'` into `'a b c'`.",
+    revisionTip: "Review Module 6 Lesson 2 (`tr` flags `-c`, `-d`, `-s`)."
+  },
+  {
+    id: "EX-M6-03",
+    moduleId: 6,
+    lessonId: "M6-L3",
+    conceptIds: ["sed-bre", "regex-capture"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "sed custom delimiters & write flag",
+    lectureRef: "Lecture 6, Slides 20–24",
+    prompt: "In `sed 's,/usr/bin,/opt/bin,g w changed.txt' input.txt`, why are commas `,` used instead of slashes `/`?",
+    options: [
+      "`sed` accepts any delimiter character after `s`, avoiding ugly `\\/` escaping when patterns contain `/`, while `w changed.txt` writes modified lines to `changed.txt`.",
+      "Commas force `sed` to use Extended Regular Expressions (ERE).",
+      "Commas run `sed` in-place overwriting `input.txt`.",
+      "The `s` command only works on CSV files when commas are used."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`sed -E` (or `-r`) enables ERE, not the delimiter choice.",
+      "2": "`sed -i` edits in place, not commas.",
+      "3": "The delimiter character is purely syntactic."
+    },
+    explanation: "Lecture 6 Slide 21: `s,old,new,` lets you replace directory paths cleanly without escaping every `/`, and the `w file` flag logs substituted lines.",
+    revisionTip: "Review Module 6 Lesson 3 (`sed` delimiters and flags)."
+  },
+  {
+    id: "EX-M6-04",
+    moduleId: 6,
+    lessonId: "M6-L4",
+    conceptIds: ["awk-lang"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "awk BEGIN, END, FS & NF",
+    lectureRef: "Lecture 6, Slides 25–30",
+    prompt: "What does `awk -F: 'BEGIN { c=0 } $3 >= 1000 { c++ } END { print c }' /etc/passwd` compute?",
+    options: [
+      "The number of accounts in `/etc/passwd` whose UID (field 3, colon-separated) is `>= 1000`.",
+      "The sum of all line numbers `NR` in `/etc/passwd`.",
+      "Only the last user's shell (`$NF`).",
+      "Nothing, because `BEGIN` runs after `END`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "It increments `c` only on lines where `$3 >= 1000`, not on every line.",
+      "2": "It prints the counter `c`, not `$NF`.",
+      "3": "`BEGIN` always runs once *before* line 1, and `END` runs once *after* the last line."
+    },
+    explanation: "`-F:` sets field separator `FS=\":\"`, `BEGIN` initializes `c=0`, each line with UID (`$3`) `>= 1000` increments `c`, and `END` prints the final count.",
+    revisionTip: "Review Module 6 Lesson 4 (`awk` `BEGIN`/`END` lifecycle)."
+  },
+
+  // ======================== MODULE 7 (4 questions: M7-L1 .. M7-L4) ========================
+  {
+    id: "EX-M7-01",
+    moduleId: 7,
+    lessonId: "M7-L1",
+    conceptIds: ["upstart", "sysvinit", "systemd"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "Upstart event-driven jobs & initctl",
+    lectureRef: "Lecture 7, Slides 10–11",
+    prompt: "In Ubuntu's **Upstart** init system, where are job configuration files like `tty1.conf` stored and which CLI tool manages them?",
+    options: [
+      "`/etc/init/*.conf`, managed via `initctl` (`start on` / `stop on` events).",
+      "`/etc/rc3.d/S*`, managed via `chkconfig`.",
+      "`/etc/systemd/system/*.service`, managed via `systemctl`.",
+      "`/var/spool/cron/`, managed via `crontab`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`/etc/rc*.d` and `chkconfig` belong to System V init.",
+      "2": "`/etc/systemd/system` and `systemctl` belong to `systemd`.",
+      "3": "`/var/spool/cron/` stores user `cron` schedules."
+    },
+    explanation: "Lecture 7 Slides 10–11: Upstart stores event-driven job configs in `/etc/init/*.conf` (e.g., `tty1.conf` with `respawn` and `exec /sbin/getty`) and uses `initctl`.",
+    revisionTip: "Review Module 7 Lesson 1 (SysV vs. Upstart vs. `systemd`)."
+  },
+  {
+    id: "EX-M7-02",
+    moduleId: 7,
+    lessonId: "M7-L2",
+    conceptIds: ["systemd", "daemon"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "systemd EnvironmentFile & RestartPreventExitStatus",
+    lectureRef: "Lecture 7, Slide 17",
+    prompt: "In a `systemd` `.service` file (`[Service]` section), what does `EnvironmentFile=-/etc/default/ssh` (with a leading `-`) mean?",
+    options: [
+      "Load environment variables from `/etc/default/ssh` if it exists, and do **not** fail starting the service if that file is missing.",
+      "Delete `/etc/default/ssh` after reading it.",
+      "Subtract `ssh` from `$PATH`.",
+      "Prevent `ssh` from ever restarting on exit."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "The leading `-` means 'ignore missing file', not 'delete'.",
+      "2": "It reads `KEY=VALUE` lines into the unit's environment.",
+      "3": "Preventing restart on specific exit codes is `RestartPreventExitStatus=`."
+    },
+    explanation: "In `systemd.exec(5)` (shown in Lecture 7 Slide 17's `ssh.service`), prefixing a path in `EnvironmentFile=-/path` tells `systemd` the file is optional.",
+    revisionTip: "Review Module 7 Lesson 2 (`systemd` `[Service]` directives)."
+  },
+  {
+    id: "EX-M7-03",
+    moduleId: 7,
+    lessonId: "M7-L3",
+    conceptIds: ["syslog"],
+    difficulty: "fundamental",
+    type: "short",
+    concept: "Sending syslog messages from shell scripts",
+    lectureRef: "Lecture 8, Slide 8",
+    prompt: "Which command sends a custom message from a shell script into `syslogd` (e.g., `<cmd> -p user.info \"Done\"`)?",
+    acceptedAnswers: ["logger"],
+    inputPlaceholder: "command name",
+    modelAnswer: "logger",
+    explanation: "Lecture 8 Slide 8: `logger -p user.info \"Some message\"` writes a syslog entry from CLI or shell scripts.",
+    revisionTip: "Review Module 7 Lesson 3 (`logger` & `tail -f`)."
+  },
+  {
+    id: "EX-M7-04",
+    moduleId: 7,
+    lessonId: "M7-L4",
+    conceptIds: ["cron-anacron-at"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "hwclock --hctosys vs. --systohc",
+    lectureRef: "Lecture 8, Slide 18",
+    prompt: "After syncing your Linux system clock over NTP, you want to save the accurate OS time back into the motherboard's battery-backed RTC hardware clock. Which flag do you pass to `hwclock`?",
+    options: [
+      "`hwclock --systohc` (System Time -> Hardware Clock)",
+      "`hwclock --hctosys` (Hardware Clock -> System Time)",
+      "`hwclock --predict`",
+      "`cron -f`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`--hctosys` copies in the opposite direction (Hardware -> System, normally done at boot).",
+      "2": "`--predict` estimates drift using `/etc/adjtime` without writing the RTC.",
+      "3": "`cron -f` runs `crond` in foreground mode."
+    },
+    explanation: "Lecture 8 Slide 18: `--systohc` writes **sys**tem time **to** **h**ardware **c**lock; `--hctosys` sets system time from the hardware clock.",
+    revisionTip: "Review Module 7 Lesson 4 (`hwclock` options)."
+  },
+
+  // ======================== MODULE 8 (4 questions: M8-L1 .. M8-L4) ========================
+  {
+    id: "EX-M8-01",
+    moduleId: 8,
+    lessonId: "M8-L1",
+    conceptIds: ["memory-hierarchy"],
+    difficulty: "fundamental",
+    type: "tf",
+    concept: "Memory hierarchy volatility & speed",
+    lectureRef: "Lecture 9, Slides 3–6",
+    prompt: "True or False: In the computer storage hierarchy, Registers, CPU Cache, and Main Memory (DRAM) are **volatile** primary storage, whereas SSDs/HDDs and magnetic tapes are **non-volatile** secondary/tertiary storage.",
+    correctBool: true,
+    explanation: "**True.** Volatile tiers lose contents when power is removed; secondary (`SSD`/`HDD`) and tertiary (`optical`/`tape`) retain data persistently.",
+    revisionTip: "Review Module 8 Lesson 1 (Memory Hierarchy)."
+  },
+  {
+    id: "EX-M8-02",
+    moduleId: 8,
+    lessonId: "M8-L2",
+    conceptIds: ["vfs", "fstab-mount"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "Mounting over non-empty directories & target is busy",
+    lectureRef: "Lecture 9, Slides 11–13",
+    prompt: "Suppose `/mnt/usb` already contains `old_note.txt` on the root `ext4` drive. You run `mount /dev/sdb1 /mnt/usb`. What happens to `old_note.txt`?",
+    options: [
+      "`old_note.txt` remains intact on the root disk, temporarily **hidden** while `/dev/sdb1` is mounted, and reappears as soon as you `umount /mnt/usb`.",
+      "`old_note.txt` is permanently deleted by `mount`.",
+      "`old_note.txt` is automatically copied onto `/dev/sdb1`.",
+      "`mount` refuses unless `/mnt/usb` is 100% empty."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`mount` never deletes underlying files.",
+      "2": "Filesystems are grafted, not merged or copied.",
+      "3": "Linux allows mounting over non-empty directories (though it hides existing files)."
+    },
+    explanation: "Try it in the VFS Mount Animator! Mounting covers the mountpoint directory in VFS, hiding previous contents until `umount`.",
+    revisionTip: "Review Module 8 Lesson 2 and the VFS Mount Animator."
+  },
+  {
+    id: "EX-M8-03",
+    moduleId: 8,
+    lessonId: "M8-L3",
+    conceptIds: ["inode", "loop-device", "fstab-mount"],
+    difficulty: "advanced",
+    type: "mcq",
+    concept: "Inode exhaustion (df -i)",
+    lectureRef: "Lecture 9, Slides 11 & 16",
+    prompt: "A disk reports `50%` free space in `df -h`, yet `touch newfile` fails with `No space left on device`. Which diagnostic command reveals the likely cause?",
+    options: [
+      "`df -i` — the filesystem ran out of free **inodes** because millions of tiny files consumed all inode slots.",
+      "`du -h` — symbolic links filled up `tmpfs`.",
+      "`losetup -f` — loop devices exhausted CPU registers.",
+      "`mkswap` — swap needs formatting."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`du` sums byte sizes, not inode limits.",
+      "2": "Loop devices map `.img` files and don't exhaust inodes on an unrelated disk.",
+      "3": "Swap doesn't allocate regular file inodes."
+    },
+    explanation: "Every file requires 1 inode. Millions of 0-byte or tiny files can use `100%` of inodes (`df -i` = `100% IUse%`) while data blocks (`df -h`) still show free space!",
+    revisionTip: "Review Module 8 Lesson 1/2 (`df -i` & inode table)."
+  },
+  {
+    id: "EX-M8-04",
+    moduleId: 8,
+    lessonId: "M8-L4",
+    conceptIds: ["nfs-proc-sys", "vfs"],
+    difficulty: "fundamental",
+    type: "tf",
+    concept: "Pseudo-filesystems /proc and /sys storage",
+    lectureRef: "Lecture 9, Slides 20–21",
+    prompt: "True or False: Files under `/proc` and `/sys` occupy permanent blocks on `/dev/sda1`, which is why reading `/proc/cpuinfo` reads sectors from disk.",
+    correctBool: false,
+    explanation: "**False.** `/proc` (`procfs`) and `/sys` (`sysfs`) are **kernel pseudo-filesystems** generated dynamically in RAM from live kernel data structures—zero bytes live on disk.",
+    revisionTip: "Review Module 8 Lesson 4 (`/proc`, `/sys`, and NFS)."
+  },
+
+  // ======================== MODULE 9 (4 questions: M9-L1 .. M9-L4) ========================
+  {
+    id: "EX-M9-01",
+    moduleId: 9,
+    lessonId: "M9-L1",
+    conceptIds: ["compile-link"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "C compilation pipeline stages (-E, -S, -c)",
+    lectureRef: "Lecture 10, Slides 3–7",
+    prompt: "Which sequence of `gcc` flags correctly matches **Preprocessing -> Compilation to Assembly -> Assembly to Object File**?",
+    options: [
+      "`-E` (`.i`) -> `-S` (`.s`) -> `-c` (`.o`)",
+      "`-c` (`.i`) -> `-E` (`.s`) -> `-S` (`.o`)",
+      "`-O2` -> `-Wall` -> `-g`",
+      "`-shared` -> `-fPIC` -> `-static`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`-c` produces `.o` object files, while `-E` stops after preprocessing.",
+      "2": "Those control optimization, warnings, and debug info.",
+      "3": "Those control shared vs static library linking."
+    },
+    explanation: "`gcc -E` runs the preprocessor (`cpp`), `gcc -S` emits assembly (`cc1`), `gcc -c` assembles into `.o` (`as`), and linking (`ld`) produces the final executable.",
+    revisionTip: "Review Module 9 Lesson 1 and the Compilation Pipeline Animator."
+  },
+  {
+    id: "EX-M9-02",
+    moduleId: 9,
+    lessonId: "M9-L2",
+    conceptIds: ["fpic-shared-lib", "static-vs-dynamic"],
+    difficulty: "intermediate",
+    type: "short",
+    concept: "Position-Independent Code flag for .so libraries",
+    lectureRef: "Lecture 10, Slide 13",
+    prompt: "Which `gcc` flag (case-insensitive form accepted, e.g. `-fPIC` or `-fpic`) generates Position-Independent Code required when compiling `.o` files for a `.so` shared library?",
+    acceptedAnswers: ["-fpic", "-fPIC"],
+    inputPlaceholder: "-f...",
+    modelAnswer: "-fPIC",
+    explanation: "Lecture 10 Slide 13: compile with `gcc -c -fPIC foo.c`, then link with `gcc -shared -o libfoo.so foo.o` so the shared library's code can map at any virtual address.",
+    revisionTip: "Review Module 9 Lesson 2 (`-fPIC` & `-shared`)."
+  },
+  {
+    id: "EX-M9-03",
+    moduleId: 9,
+    lessonId: "M9-L3",
+    conceptIds: ["gdb-debugger"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "gdb backtrace & next vs. step",
+    lectureRef: "Lecture 10, Slides 15–17",
+    prompt: "Inside `gdb`, your program crashes with `SIGSEGV` inside a nested helper function. Which command displays the full chain of active function calls leading to the crash, and how do `next` and `step` differ?",
+    options: [
+      "`backtrace` (`bt`) prints the call stack; `next` steps **over** function calls whereas `step` steps **into** them.",
+      "`watch` prints the call stack; `next` exits `gdb` whereas `step` recompiles with `-O2`.",
+      "`print` prints the call stack; `next` and `step` are identical.",
+      "`continue` prints the call stack; `step` skips breakpoints."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`watch` sets a data watchpoint that pauses when a variable changes.",
+      "2": "`print` evaluates one expression; `next` and `step` differ on function calls.",
+      "3": "`continue` resumes execution."
+    },
+    explanation: "Lecture 10 Slides 16–17: `bt` (`backtrace`) dumps stack frames; `next` executes a function call as one line while `step` enters the called function.",
+    revisionTip: "Review Module 9 Lesson 3 (`gdb` commands)."
+  },
+  {
+    id: "EX-M9-04",
+    moduleId: 9,
+    lessonId: "M9-L4",
+    conceptIds: ["makefile-dag"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "Makefile .PHONY targets",
+    lectureRef: "Lecture 10, Slides 18–22",
+    prompt: "Why should a `Makefile` declare `.PHONY: clean all`?",
+    options: [
+      "So `make clean` still runs its recipe even if an unrelated file literally named `clean` exists in the directory.",
+      "So `make` ignores TAB indentation errors.",
+      "So `gcc` links libraries statically by default.",
+      "So `$<` expands to all prerequisites instead of the first one."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Makefile recipes always require literal TABs.",
+      "2": "`.PHONY` belongs to `make`, not `gcc`.",
+      "3": "`$<` is always the first prerequisite; `$^` is all prerequisites."
+    },
+    explanation: "Without `.PHONY: clean`, if someone runs `touch clean`, `make clean` sees `clean` has no prerequisites and prints `'clean' is up to date`!",
+    revisionTip: "Review Module 9 Lesson 4 (Makefile rules & `.PHONY`)."
+  },
+
+  // ======================== MODULE 10 (4 questions: M10-L1 .. M10-L4) ========================
+  {
+    id: "EX-M10-01",
+    moduleId: 10,
+    lessonId: "M10-L1",
+    conceptIds: ["osi-vs-dod"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "OSI Layer 2/3/4 PDUs & encapsulation",
+    lectureRef: "Lecture 11, Slides 6–7",
+    prompt: "During network encapsulation down the stack, what are the standard Protocol Data Units at **Layer 4 (Transport)**, **Layer 3 (Network)**, and **Layer 2 (Data Link)** in order?",
+    options: [
+      "Segment (L4) -> Packet (L3) -> Frame (L2)",
+      "Frame (L4) -> Segment (L3) -> Packet (L2)",
+      "Packet (L4) -> Frame (L3) -> Bit (L2)",
+      "Socket (L4) -> RFC (L3) -> DNS (L2)"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Frames belong to Layer 2 (Data Link / Ethernet), not Layer 4.",
+      "2": "Packet is Layer 3 (IP), and bits are Layer 1 (Physical).",
+      "3": "Those are API/standard/protocol names, not layer PDUs."
+    },
+    explanation: "Watch the Network Encapsulation Animator: Application data -> Transport **Segment** (TCP) -> Network **Packet** (IP) -> Data Link **Frame** (Ethernet) -> Physical bits.",
+    revisionTip: "Review Module 10 Lesson 1 and the Protocol Encapsulation Animator."
+  },
+  {
+    id: "EX-M10-02",
+    moduleId: 10,
+    lessonId: "M10-L2",
+    conceptIds: ["ip-routing", "dns"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "RFC 1918 private IPv4 ranges",
+    lectureRef: "Lecture 11, Slides 9–12",
+    prompt: "Which of the following IPv4 addresses is **NOT** in an RFC 1918 private (non-routable on the public Internet) address block?",
+    options: [
+      "`8.8.8.8`",
+      "`10.24.0.5`",
+      "`172.16.42.10`",
+      "`192.168.1.254`"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`10.0.0.0/8` is an RFC 1918 private block.",
+      "2": "`172.16.0.0/12` (`172.16.x.x`–`172.31.x.x`) is an RFC 1918 private block.",
+      "3": "`192.168.0.0/16` is an RFC 1918 private block."
+    },
+    explanation: "The three private IPv4 blocks (Lecture 11 Slide 9) are `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`. `8.8.8.8` is a public routable IP (Google Public DNS).",
+    revisionTip: "Review Module 10 Lesson 2 (Private vs. Public IPv4)."
+  },
+  {
+    id: "EX-M10-03",
+    moduleId: 10,
+    lessonId: "M10-L3",
+    conceptIds: ["sockets", "tcp-vs-udp"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "Socket 5-tuple multiplexing",
+    lectureRef: "Lecture 11, Slides 13–14",
+    prompt: "True or False: Two different browser tabs on your laptop can connect simultaneously to the same web server (`93.184.216.34:443`) because each tab gets a distinct **ephemeral source port**, making their 5-tuples unique.",
+    correctBool: true,
+    explanation: "**True.** A connection is uniquely identified by the 5-tuple `<proto, srcIP:srcPort, dstIP:dstPort>`. Different client `srcPort` values allow thousands of concurrent connections to the same `dstIP:443`.",
+    revisionTip: "Review Module 10 Lesson 3 (Sockets & 5-Tuple)."
+  },
+  {
+    id: "EX-M10-04",
+    moduleId: 10,
+    lessonId: "M10-L4",
+    conceptIds: ["http-email"],
+    difficulty: "fundamental",
+    type: "short",
+    concept: "HTTPS default TCP port",
+    lectureRef: "Lecture 11, Slide 16",
+    prompt: "Plain HTTP uses TCP port `80`. Which default TCP port number does **HTTPS** (HTTP over TLS) use?",
+    acceptedAnswers: ["443"],
+    inputPlaceholder: "port number",
+    modelAnswer: "443",
+    explanation: "Lecture 11 Slide 16: HTTP uses TCP port `80`, and **HTTPS** uses TCP port **`443`**.",
+    revisionTip: "Review Module 10 Lesson 4 (Well-Known Ports)."
+  },
+
+  // ======================== MODULE 11 (4 questions: M11-L1 .. M11-L4) ========================
+  {
+    id: "EX-M11-01",
+    moduleId: 11,
+    lessonId: "M11-L1",
+    conceptIds: ["git-areas"],
+    difficulty: "fundamental",
+    type: "tf",
+    concept: "Git immutable content-addressed commits",
+    lectureRef: "Bonus Module (Pro Git)",
+    prompt: "True or False: In Git, each commit in `.git/` is identified by a cryptographic hash (SHA-1) derived from its snapshot contents, metadata, and parent commit hash.",
+    correctBool: true,
+    explanation: "**True.** Git stores an immutable content-addressed DAG inside `.git/`; changing even one byte in history changes the commit hash and every descendant hash.",
+    revisionTip: "Review Module 11 Lesson 1 (Git 3 Areas & `.git`)."
+  },
+  {
+    id: "EX-M11-02",
+    moduleId: 11,
+    lessonId: "M11-L2",
+    conceptIds: ["git-areas", "git-remotes"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "git init vs. git clone",
+    lectureRef: "Bonus Module (Pro Git)",
+    prompt: "What does `git clone <url>` do that `git init` alone does NOT?",
+    options: [
+      "`git clone` downloads the entire remote repository history, checks out the default branch, and configures remote `origin` automatically.",
+      "`git clone` deletes `.gitignore` so all `.o` files are tracked.",
+      "`git clone` creates a bare directory without any `.git` folder.",
+      "`git clone` bypasses SSH key authentication."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`git clone` preserves `.gitignore` from the remote repo.",
+      "2": "`git clone` creates a working tree plus `.git/` inside it.",
+      "3": "Cloning over SSH still authenticates via SSH keys."
+    },
+    explanation: "`git init` creates a brand-new empty local repository with no remotes; `git clone` copies an existing repository and sets `origin` automatically.",
+    revisionTip: "Review Module 11 Lesson 2 (`init`, `clone`, `log`)."
+  },
+  {
+    id: "EX-M11-03",
+    moduleId: 11,
+    lessonId: "M11-L3",
+    conceptIds: ["git-branch-merge"],
+    difficulty: "intermediate",
+    type: "short",
+    concept: "Creating and switching to a new Git branch",
+    lectureRef: "Bonus Module (Pro Git)",
+    prompt: "Give either modern (`git switch ...`) or classic (`git checkout ...`) single command to **create and immediately switch to** a new branch named `lab2`.",
+    acceptedAnswers: ["git switch -c lab2", "git checkout -b lab2"],
+    inputPlaceholder: "git ... lab2",
+    modelAnswer: "git switch -c lab2",
+    explanation: "Both `git switch -c lab2` and `git checkout -b lab2` create the branch pointer at `HEAD` and switch `HEAD` onto it in one step.",
+    revisionTip: "Review Module 11 Lesson 3 and the Git Branch/Merge Animator."
+  },
+  {
+    id: "EX-M11-04",
+    moduleId: 11,
+    lessonId: "M11-L4",
+    conceptIds: ["git-remotes", "git-branch-merge"],
+    difficulty: "intermediate",
+    type: "mcq",
+    concept: "Pull Requests & Fork collaboration",
+    lectureRef: "Bonus Module (Pro Git)",
+    prompt: "In a collaborative Git workflow using feature branches and Pull Requests (PRs), what is the standard sequence before merging a feature branch into `main`?",
+    options: [
+      "Push the feature branch (`git push -u origin feat`), open a PR for code review/CI checks, and merge once approved.",
+      "Force-push directly over `main` with `git push --force` without review.",
+      "Email the `.git` folder inside a `.tar.gz` without branching.",
+      "Run `git fetch` on the server to delete `main`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Force-pushing `main` bypasses review and risks erasing teammates' commits.",
+      "2": "Standard Git collaboration uses remote branches and PRs.",
+      "3": "`git fetch` only downloads remote tracking refs and never deletes `main`."
+    },
+    explanation: "Feature branches + Pull Requests isolate changes, enable diff review and automated tests before integration, and keep `main` stable.",
+    revisionTip: "Review Module 11 Lesson 4 (Remotes & Pull Requests)."
+  },
+
+  // ======================== MODULE 12 (4 questions: M12-L1 .. M12-L4) ========================
+  {
+    id: "EX-M12-01",
+    moduleId: 12,
+    lessonId: "M12-L1",
+    conceptIds: ["ssh-keys"],
+    difficulty: "intermediate",
+    type: "tf",
+    concept: "SSH private key never leaves client",
+    lectureRef: "Bonus Module (OpenSSH)",
+    prompt: "True or False: During SSH public-key authentication, your client uploads your private key (`~/.ssh/id_ed25519`) to the remote server so `sshd` can compare it against `authorized_keys`.",
+    correctBool: false,
+    explanation: "**False!** Your private key **never leaves your machine**. The server sends a challenge using the public key stored in `~/.ssh/authorized_keys`, and your client proves possession by signing it locally with the private key.",
+    revisionTip: "Review Module 12 Lesson 1 and the SSH Handshake Animator."
+  },
+  {
+    id: "EX-M12-02",
+    moduleId: 12,
+    lessonId: "M12-L2",
+    conceptIds: ["tar-gzip"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "tar compression flags (-z, -j, -J)",
+    lectureRef: "Bonus Module (GNU tar)",
+    prompt: "In `tar`, which compression filter flag corresponds to **`.tar.gz` (`gzip`)**, **`.tar.bz2` (`bzip2`)**, and **`.tar.xz` (`xz`)** respectively?",
+    options: [
+      "`-z` (gzip), `-j` (bzip2), `-J` (xz)",
+      "`-f` (gzip), `-v` (bzip2), `-c` (xz)",
+      "`-x` (gzip), `-t` (bzip2), `-C` (xz)",
+      "`-r` (gzip), `-R` (bzip2), `-p` (xz)"
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "`-f` specifies archive filename, `-v` verbose, `-c` create.",
+      "2": "`-x` extracts, `-t` lists, `-C` changes target directory.",
+      "3": "Those are not `tar` compression filters."
+    },
+    explanation: "`tar` delegates compression to external filters via `-z` (`gzip`), `-j` (`bzip2`), and `-J` (`xz`).",
+    revisionTip: "Review Module 12 Lesson 2 (`tar` flags)."
+  },
+  {
+    id: "EX-M12-03",
+    moduleId: 12,
+    lessonId: "M12-L3",
+    conceptIds: ["vim-tmux", "apt-dpkg"],
+    difficulty: "intermediate",
+    type: "short",
+    concept: "vim quit without saving",
+    lectureRef: "Bonus Module (vim & tmux)",
+    prompt: "In `vim`, if you accidentally edited a configuration file and want to **quit immediately WITHOUT saving** changes, what command do you type in Normal mode?",
+    acceptedAnswers: [":q!"],
+    inputPlaceholder: ":...",
+    modelAnswer: ":q!",
+    explanation: "In `vim`, `:wq` saves and quits, `:q` quits only if unchanged, and **`:q!`** forces quit discarding unsaved changes.",
+    revisionTip: "Review Module 12 Lesson 3 (`vim` modes & `tmux`)."
+  },
+  {
+    id: "EX-M12-04",
+    moduleId: 12,
+    lessonId: "M12-L4",
+    conceptIds: ["latex"],
+    difficulty: "fundamental",
+    type: "mcq",
+    concept: "LaTeX preamble vs. document body",
+    lectureRef: "Bonus Module (LaTeX)",
+    prompt: "Where must `\\usepackage{amsmath}` be placed in a valid `.tex` LaTeX file?",
+    options: [
+      "In the **preamble** (between `\\documentclass{...}` and `\\begin{document}`).",
+      "Inside `\\begin{document} ... \\end{document}` after `\\maketitle`.",
+      "After `\\end{document}` at the bottom of the file.",
+      "Inside inline math mode `$ ... $`."
+    ],
+    correctIndex: 0,
+    wrongReasons: {
+      "1": "Loading packages inside the document body raises a LaTeX `Can be used only in preamble` error.",
+      "2": "Anything after `\\end{document}` is ignored.",
+      "3": "Packages cannot be loaded inside math mode."
+    },
+    explanation: "LaTeX separates configuration (`\\documentclass`, `\\usepackage`, `\\title`) in the **preamble** before `\\begin{document}` from content inside the document environment.",
+    revisionTip: "Review Module 12 Lesson 4 (LaTeX structure)."
+  }
+];

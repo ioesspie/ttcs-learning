@@ -7,6 +7,7 @@ window.TTCS_LESSONS_7_8 = [
     title: "Evolution of Linux Init: System V → Upstart → systemd",
     readMinutes: 7,
     lectureRefs: "Lecture 7, Slides 3–15",
+    interactiveWidget: "systemd-boot-anim",
     intuition: "When Linux boots, dozens of background services (networking, logging, cron, SSH, GUI) need to start. Early **System V** started them strictly one-by-one in alphabetical order (`S01...`, `S02...`). Then **Upstart** made boot *event-driven* ('start SSH as soon as the network-up event fires!'). Finally, modern **systemd** built a full *dependency graph* so unrelated services launch in parallel as soon as their prerequisites are satisfied.",
     sections: [
       {
@@ -275,6 +276,7 @@ window.TTCS_LESSONS_7_8 = [
     title: "VFS, Mounting & Mastering /etc/fstab",
     readMinutes: 6,
     lectureRefs: "Lecture 9, Slides 11–15",
+    interactiveWidget: "vfs-mount-anim",
     intuition: "On Windows, plugging in a USB drive creates a separate `E:\\` letter. In Unix, there is **only one single tree rooted at `/`**, managed by the **Virtual Filesystem Switch (VFS)**. Mounting (`mount`) grafts a disk's root onto an empty folder (a *mountpoint* like `/mnt`), and `/etc/fstab` is the boot-time recipe telling the OS where every disk belongs.",
     sections: [
       {

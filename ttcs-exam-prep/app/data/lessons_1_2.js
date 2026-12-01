@@ -7,6 +7,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "Inside a Computer: CPU, Bus Contention, Interrupts & DMA",
     readMinutes: 6,
     lectureRefs: "Course 1, Slides 3–13",
+    interactiveWidget: "cpu-bus-dma-anim",
     intuition: "Imagine a busy restaurant kitchen where the head chef (the CPU) only cooks from ingredients sitting right on the prep counter (RAM), while bulk supplies live in a walk-in freezer downstairs (the disk). If the chef personally walked downstairs to carry every single potato up one by one, cooking would grind to a halt. Instead, the chef sends an assistant (a device controller with DMA) to haul a whole crate directly onto the counter and simply ring a bell (an interrupt) when the delivery arrives.",
     sections: [
       {
@@ -87,7 +88,17 @@ window.TTCS_LESSONS_1_2 = [
       },
       {
         heading: "Stage 2: Partition Tables (MBR vs. GPT)",
-        body: "On traditional PC disks, **sector 0** is the **Master Boot Record (MBR)**, holding two crucial pieces: the **bootstrap code** and the **disk partition table**. Modern systems replace MBR with **GPT** (GUID Partition Table).\n\nWhy do you sometimes see `extended` and `logical` partitions in `parted` output? Legacy MBR (`msdos`) partition tables only have **4 slots** for primary partitions. To create a 5th or 6th partition (like `/dev/sda5` swap and `/dev/sda6` ext4 in Lecture 2 Slide 4), partition 4 is marked `extended` and acts as a container holding `logical` partitions inside it."
+        body: "On traditional PC disks, **sector 0** is the **Master Boot Record (MBR)**, holding two crucial pieces: the **bootstrap code** and the **disk partition table**. Modern systems replace MBR with **GPT** (GUID Partition Table).\n\nWhy do you sometimes see `extended` and `logical` partitions in `parted` output? Legacy MBR (`msdos`) partition tables only have **4 slots** for primary partitions. To create a 5th or 6th partition (like `/dev/sda5` swap and `/dev/sda6` ext4 in Lecture 2 Slide 4), partition 4 is marked `extended` and acts as a container holding `logical` partitions inside it.\n\n**How MBR Actually Fits Inside 512 Bytes — and Why Modern Systems Switched to GPT:** Inside sector 0 (`512 B`), MBR allocates **446 bytes** to bootstrap machine code, **64 bytes** (`4 × 16 B`) to the primary partition table, and **2 bytes** to the `0x55AA` boot signature. Because sector addresses are 32-bit, MBR caps disks at **2 TiB**, has **no backup copy**, and lacks **checksums**. **GPT** pairs with **UEFI** to provide **64-bit LBA** (~9.4 ZB), **128 flat partition entries** (no extended/logical workaround), unique **128-bit GUIDs**, **CRC32 checksums + a backup header** at the end of the disk, a **Protective MBR** in LBA 0 so legacy tools don't overwrite it, and a dedicated FAT32 **EFI System Partition (ESP)** for `.efi` bootloaders.",
+        table: {
+          headers: ["Feature", "MBR (`msdos`)", "GPT (GUID Partition Table)"],
+          rows: [
+            ["Paired firmware", "Legacy **BIOS**", "Modern **UEFI**"],
+            ["Max disk / partition size", "**2 TiB** (32-bit LBA × 512 B)", "**~9.4 ZB** (64-bit LBA)"],
+            ["Partition count limit", "**4 primary** (slot 4 `extended` -> `logical` 5+)", "**128 partitions** by default (no extended/logical)"],
+            ["Where boot code lives", "446 B raw code in Sector 0 + active VBR", "FAT32 **EFI System Partition (ESP)** `.efi` files"],
+            ["Integrity & redundancy", "Single copy in sector 0; no checksums", "**Primary + Backup GPT** tables with **CRC32** checksums + Protective MBR in LBA 0"]
+          ]
+        }
       },
       {
         heading: "Stage 3: The Boot Loader's Chicken-and-Egg Problem",
@@ -204,6 +215,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "How Text Login Actually Works (getty → login → Shell)",
     readMinutes: 5,
     lectureRefs: "Lecture 2, Slides 9–13",
+    interactiveWidget: "login-cycle-anim",
     intuition: "Have you ever wondered why typing `exit` in a text console brings back a fresh `login:` prompt instead of leaving the screen dead forever? Because `init` acts like a supervisor watching a ticket booth: `getty` opens the booth, `/bin/login` checks your ID badge, your shell lets you work, and the instant you walk out (`exit`), `init` opens a brand-new `getty` booth on that terminal.",
     sections: [
       {
@@ -450,6 +462,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "Hard Links, Symlinks, rm Rules & I/O Redirection",
     readMinutes: 7,
     lectureRefs: "Lecture 2 (S20–S22), Lecture 3 (S17–S19), Lecture 4 (S3)",
+    interactiveWidget: "inode-links-anim",
     intuition: "A **hard link** is like adding a second front door into the exact same house: knock down one door (`rm`), and the house still stands until you demolish the *last* door. A **symbolic link** is just a sticky note on an empty doorframe saying 'Go look at `/etc/profile` instead': delete the sticky note, and `/etc/profile` isn't touched—but delete `/etc/profile`, and the sticky note points nowhere (a dangling link).",
     sections: [
       {

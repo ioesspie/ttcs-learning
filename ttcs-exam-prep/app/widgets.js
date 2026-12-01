@@ -1,6 +1,31 @@
 (function () {
   "use strict";
 
+  const activeIntervals = new Set();
+  const activeTimeouts = new Set();
+
+  function trackInterval(fn, ms) {
+    const id = setInterval(fn, ms);
+    activeIntervals.add(id);
+    return id;
+  }
+
+  function trackTimeout(fn, ms) {
+    const id = setTimeout(() => {
+      activeTimeouts.delete(id);
+      fn();
+    }, ms);
+    activeTimeouts.add(id);
+    return id;
+  }
+
+  function clearWidgetTimers() {
+    activeIntervals.forEach((id) => clearInterval(id));
+    activeIntervals.clear();
+    activeTimeouts.forEach((id) => clearTimeout(id));
+    activeTimeouts.clear();
+  }
+
   function esc(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -10,23 +35,24 @@
       .replace(/'/g, "&#39;");
   }
 
-  function makeHeader(title, subtitle) {
+  function makeHeader(title, subtitle, badgeText) {
     return `
       <div class="widget-head">
         <div>
           <div class="widget-title">${esc(title)}</div>
           <div class="widget-sub">${esc(subtitle)}</div>
         </div>
-        <span class="badge badge-interactive">Interactive Lab</span>
+        <span class="badge badge-interactive">${esc(badgeText || "Interactive Lab")}</span>
       </div>
     `;
   }
 
-  // 1. boot-relay-lab (M1-L2)
+  // 1. boot-relay-lab (M1-L2) — upgraded with Auto-Play Relay + Disk Sector 0 Inspector (MBR vs GPT)
   function bootRelayLab(container) {
     const stages = [
       {
         name: "1. Power On & BIOS/UEFI",
+        short: "BIOS/UEFI",
         where: "Motherboard ROM / Flash",
         ram: "0 MB (Real Mode / UEFI PEI-DXE)",
         job: "Runs POST (Power-On Self-Test) hardware check, locates boot device, and hands off to the first boot sector (MBR / EFI System Partition).",
@@ -34,6 +60,7 @@
       },
       {
         name: "2. Bootloader (GRUB2)",
+        short: "GRUB2",
         where: "Disk MBR/ESP + /boot/grub",
         ram: "GRUB Stage 2 loaded into RAM",
         job: "Displays OS menu, parses /boot/grub/grub.cfg, loads the compressed kernel image (vmlinuz) and initial RAM disk (initrd/initramfs) into RAM.",
@@ -41,6 +68,7 @@
       },
       {
         name: "3. Linux Kernel & initramfs",
+        short: "vmlinuz",
         where: "RAM (Decompressed Kernel)",
         ram: "Kernel space + temporary tmpfs root",
         job: "Initializes CPU scheduling, virtual memory, and drivers from initramfs, mounts the real root filesystem (/) in read-write mode, and launches PID 1.",
@@ -48,6 +76,7 @@
       },
       {
         name: "4. Init System (PID 1)",
+        short: "PID 1",
         where: "User Space (PID 1)",
         ram: "systemd / SysVinit / Upstart",
         job: "Mounts filesystems in /etc/fstab, starts background daemons (networking, cron, sshd), and switches to multi-user.target / graphical.target.",
@@ -55,6 +84,7 @@
       },
       {
         name: "5. getty & login",
+        short: "getty/login",
         where: "Virtual Consoles (tty1..tty6)",
         ram: "agetty -> /bin/login",
         job: "getty opens each tty device, displays the login prompt, reads the username, and invokes login(1) to verify your password hash in /etc/shadow.",
@@ -62,6 +92,7 @@
       },
       {
         name: "6. Interactive Shell",
+        short: "bash",
         where: "User Space (UID = student)",
         ram: "/bin/bash (or /bin/zsh)",
         job: "Reads /etc/profile and ~/.bash_profile / ~/.bashrc, prints $PS1 prompt, and runs the Read-Eval-Print loop waiting for commands.",
@@ -69,12 +100,76 @@
       }
     ];
 
+    const mbrBlocks = [
+      { label: "Bootstrap Code", size: "446 B", offset: "0x000–0x1BD", flex: 5, cls: "seg-code", role: "Tiny machine-code stub loaded into RAM (0x7C00) by BIOS. Scans the 4 partition entries for the active boot flag and chain-loads GRUB Stage 1.5/2." },
+      { label: "P1 (ntfs, boot)", size: "16 B", offset: "0x1BE–0x1CD", flex: 1.5, cls: "seg-p", role: "Primary slot 1 (16 bytes): stores boot flag (0x80), 32-bit start LBA, and sector count (32-bit address caps MBR disks at 2 TiB)." },
+      { label: "P2 (ntfs)", size: "16 B", offset: "0x1CE–0x1DD", flex: 1.5, cls: "seg-p", role: "Primary slot 2 (16 bytes): second primary partition entry." },
+      { label: "P3 (ntfs)", size: "16 B", offset: "0x1DE–0x1ED", flex: 1.5, cls: "seg-p", role: "Primary slot 3 (16 bytes): third primary partition entry." },
+      { label: "P4 Extended → L5, L6", size: "16 B", offset: "0x1EE–0x1FD", flex: 2, cls: "seg-ext", role: "Because MBR fits only 4 entries, slot 4 is marked 'extended' and links a chain of EBR headers holding logical partitions /dev/sda5 (swap) and /dev/sda6 (ext4)." },
+      { label: "0x55AA", size: "2 B", offset: "0x1FE–0x1FF", flex: 0.9, cls: "seg-sig", role: "2-byte Magic Boot Signature (0x55 0xAA). BIOS refuses to execute sector 0 if these last 2 bytes are missing." }
+    ];
+
+    const gptBlocks = [
+      { label: "LBA 0: Protective MBR", size: "512 B", offset: "LBA 0", flex: 1.5, cls: "seg-sig", role: "Dummy MBR claiming one giant 0xEE partition covering the disk so legacy BIOS/MBR tools don't think a GPT disk is empty and overwrite it." },
+      { label: "LBA 1: Primary GPT Header", size: "512 B", offset: "LBA 1", flex: 1.5, cls: "seg-code", role: "Stores disk GUID, 64-bit LBA bounds (~9.4 ZB max), backup header LBA, and CRC32 checksums over both header and partition array." },
+      { label: "LBA 2–33: 128 GUID Entries", size: "16 KiB", offset: "LBA 2–33", flex: 2.5, cls: "seg-p", role: "128 equal partition slots (128 B each) with unique 128-bit GUIDs and UTF-16 names—no extended/logical partition workaround needed." },
+      { label: "EFI System Partition (ESP)", size: "FAT32", offset: "Part 1", flex: 2, cls: "seg-ext", role: "Dedicated FAT32 partition read natively by UEFI firmware to launch \\EFI\\ubuntu\\grubx64.efi without fragile raw-sector boot code." },
+      { label: "OS Partitions (/, swap, home)", size: "64-bit LBA", offset: "Parts 2..128", flex: 2.5, cls: "seg-p", role: "Standard flat partitions identified cleanly by PARTUUID/UUID in /etc/fstab." },
+      { label: "Backup GPT Table & Header", size: "33 LBAs", offset: "End of Disk", flex: 1.6, cls: "seg-code", role: "Mirror copy at the end of the disk: if LBA 1 is corrupted, CRC32 detects it and tools recover from the backup GPT." }
+    ];
+
     let active = 0;
+    let playing = false;
+    let playTimer = null;
+    let diskMode = "mbr";
+    let sectorIdx = 0;
+
+    function stopPlay() {
+      playing = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        activeIntervals.delete(playTimer);
+        playTimer = null;
+      }
+    }
+
+    function togglePlay() {
+      if (playing) {
+        stopPlay();
+        render();
+        return;
+      }
+      playing = true;
+      if (active >= stages.length - 1) active = 0;
+      render();
+      playTimer = trackInterval(() => {
+        if (active < stages.length - 1) {
+          active++;
+          render();
+        } else {
+          stopPlay();
+          render();
+        }
+      }, 1400);
+    }
+
     function render() {
       const s = stages[active];
+      const blocks = diskMode === "mbr" ? mbrBlocks : gptBlocks;
+      const selBlock = blocks[Math.min(sectorIdx, blocks.length - 1)];
+
       container.innerHTML = `
-        ${makeHeader("Boot & Login Relay Explorer", "Click each baton pass from power button to bash prompt.")}
+        ${makeHeader("Boot & Login Relay Explorer + MBR/GPT Disk Inspector", "Watch the boot baton pass stage-by-stage, or click any disk sector block below.", "Animated Lab")}
+        <div class="anim-relay-track">
+          ${stages.map((st, idx) => `
+            <div class="relay-node ${idx === active ? "active" : idx < active ? "passed" : ""}" data-stage="${idx}">
+              <span class="relay-dot">${idx + 1}</span>
+              <span class="relay-lbl">${esc(st.short)}</span>
+            </div>
+          `).join('<span class="relay-arrow">&rarr;</span>')}
+        </div>
         <div class="widget-controls">
+          <button type="button" class="btn-chip ${playing ? "active" : ""}" data-autoplay="1">${playing ? "⏸ Pause Relay" : "▶ Auto-Play Relay"}</button>
           ${stages.map((st, idx) => `<button type="button" class="btn-chip ${idx === active ? "active" : ""}" data-stage="${idx}">${esc(st.name)}</button>`).join("")}
         </div>
         <div class="widget-grid">
@@ -92,12 +187,41 @@
             </div>
           </div>
         </div>
+
+        <div class="widget-card" style="margin-top:12px;">
+          <div class="widget-head" style="margin-bottom:8px;">
+            <div class="widget-label" style="margin-bottom:0;">Disk Sector 0 Inspector: MBR (512 B) vs. GPT Layout</div>
+            <div class="widget-controls" style="margin-bottom:0;">
+              <button type="button" class="btn-mini ${diskMode === "mbr" ? "active" : ""}" data-diskmode="mbr">MBR (Legacy BIOS)</button>
+              <button type="button" class="btn-mini ${diskMode === "gpt" ? "active" : ""}" data-diskmode="gpt">GPT (Modern UEFI)</button>
+            </div>
+          </div>
+          <div class="sector-bar">
+            ${blocks.map((b, i) => `
+              <button type="button" class="sector-seg ${esc(b.cls)} ${i === sectorIdx ? "selected" : ""}" style="flex:${b.flex};" data-sec="${i}">
+                <span class="seg-name">${esc(b.label)}</span>
+                <span class="seg-size">${esc(b.size)}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="widget-kv" style="margin-top:8px;">
+            <strong>${esc(selBlock.label)}</strong> &bull; Offset: <code>${esc(selBlock.offset)}</code> &bull; Size: <code>${esc(selBlock.size)}</code>
+          </div>
+          <p class="widget-note" style="margin-top:4px;">${esc(selBlock.role)}</p>
+        </div>
       `;
+      container.querySelector("[data-autoplay]").addEventListener("click", togglePlay);
       container.querySelectorAll("[data-stage]").forEach((btn) => {
-        btn.addEventListener("click", () => { active = Number(btn.dataset.stage); render(); });
+        btn.addEventListener("click", () => { stopPlay(); active = Number(btn.dataset.stage); render(); });
       });
       container.querySelectorAll("[data-move]").forEach((btn) => {
-        btn.addEventListener("click", () => { active = Math.max(0, Math.min(stages.length - 1, active + Number(btn.dataset.move))); render(); });
+        btn.addEventListener("click", () => { stopPlay(); active = Math.max(0, Math.min(stages.length - 1, active + Number(btn.dataset.move))); render(); });
+      });
+      container.querySelectorAll("[data-diskmode]").forEach((btn) => {
+        btn.addEventListener("click", () => { diskMode = btn.dataset.diskmode; sectorIdx = 0; render(); });
+      });
+      container.querySelectorAll("[data-sec]").forEach((btn) => {
+        btn.addEventListener("click", () => { sectorIdx = Number(btn.dataset.sec); render(); });
       });
     }
     render();
@@ -925,6 +1049,774 @@ Final x after  : ${preAfter}</pre>
     render();
   }
 
+  // 13. cpu-bus-dma-anim (M1-L1)
+  function cpuBusDmaAnim(container) {
+    let mode = "dma"; // "pio" | "dma"
+    let step = 0;
+    let playing = false;
+    let timer = null;
+
+    const pioSteps = [
+      { cpu: "CALL read() & setup", bus: "CPU → Disk Ctrl (Request sector 42)", ram: "Buffer empty [0/4 words]", disk: "Reading sector 42", irq: false, note: "1. Programmed I/O: CPU instructs disk controller to fetch sector 42." },
+      { cpu: "STALLED (polling word 1)", bus: "Word 1: Disk → CPU → RAM", ram: "[W1][ ][ ][ ]", disk: "Sending word 1", irq: false, note: "2. CPU stalls reading Word 1 into a CPU register, then writing it to RAM across the bus." },
+      { cpu: "STALLED (polling word 2)", bus: "Word 2: Disk → CPU → RAM", ram: "[W1][W2][ ][ ]", disk: "Sending word 2", irq: false, note: "3. CPU stalls again copying Word 2 word-by-word—zero useful app work done!" },
+      { cpu: "STALLED (polling words 3-4)", bus: "Words 3-4: Disk → CPU → RAM", ram: "[W1][W2][W3][W4]", disk: "Transfer complete", irq: false, note: "4. Notice how Programmed I/O hijacked 100% of CPU cycles for the entire transfer." }
+    ];
+
+    const dmaSteps = [
+      { cpu: "Setup DMA (addr, count)", bus: "CPU → DMA Ctrl (1 setup command)", ram: "Buffer empty [0/4 blocks]", disk: "DMA programmed", irq: false, note: "1. CPU tells DMA controller: 'Put sector 42 into RAM 0x4000, tell me when done.'" },
+      { cpu: "FREE: running other threads!", bus: "DMA Burst: Disk ══► RAM (Contention)", ram: "[B1][B2][ ][ ]", disk: "DMA transferring...", irq: false, note: "2. DMA controller drives the System Bus directly into RAM while the CPU runs other programs!" },
+      { cpu: "FREE: executing user code!", bus: "DMA Burst: Disk ══► RAM (Contention)", ram: "[B1][B2][B3][B4]", disk: "Block finished!", irq: false, note: "3. Entire block reaches RAM without touching CPU registers (competing briefly for memory cycles)." },
+      { cpu: "ISR handles IRQ -> wakes app!", bus: "⚡ Hardware Interrupt (IRQ) → CPU", ram: "[B1][B2][B3][B4] READY", disk: "Idle (IRQ raised)", irq: true, note: "4. Disk controller fires ONE hardware interrupt (IRQ) so the kernel wakes the waiting process." }
+    ];
+
+    function stop() {
+      playing = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (step >= 3) step = 0;
+      render();
+      timer = trackInterval(() => {
+        if (step < 3) { step++; render(); }
+        else { stop(); render(); }
+      }, 1300);
+    }
+
+    function render() {
+      const list = mode === "dma" ? dmaSteps : pioSteps;
+      const cur = list[step];
+      container.innerHTML = `
+        ${makeHeader("CPU, System Bus Contention, DMA & Interrupt Animator", "Compare Programmed I/O (CPU stalls per word) vs. DMA + Interrupts (CPU stays free).", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${mode === "dma" ? "active" : ""}" data-io-mode="dma">DMA + Interrupt (Modern)</button>
+          <button type="button" class="btn-chip ${mode === "pio" ? "active" : ""}" data-io-mode="pio">Programmed I/O (Legacy)</button>
+          <button type="button" class="btn-mini ${playing ? "active" : ""}" data-io-play="1">${playing ? "⏸ Pause" : "▶ Play Animation"}</button>
+          <button type="button" class="btn-mini" data-io-step="1">Step (${step + 1}/4) →</button>
+          <button type="button" class="btn-mini" data-io-reset="1">Reset</button>
+        </div>
+        <div class="anim-stage">
+          <div class="anim-row">
+            <div class="anim-node ${mode === "pio" && step > 0 ? "node-warn" : step > 0 ? "node-ok" : "node-active"}">
+              <div class="anim-node-title">CPU + Cache</div>
+              <div class="anim-node-sub">${esc(cur.cpu)}</div>
+            </div>
+            <div class="anim-node ${cur.irq ? "node-irq" : step > 0 ? "node-active" : ""}">
+              <div class="anim-node-title">Disk Controller ${mode === "dma" ? "+ DMA" : ""}</div>
+              <div class="anim-node-sub">${esc(cur.disk)}</div>
+            </div>
+            <div class="anim-node ${step === 3 ? "node-ok" : step > 0 ? "node-active" : ""}">
+              <div class="anim-node-title">Main Memory (RAM)</div>
+              <div class="anim-node-sub"><code>${esc(cur.ram)}</code></div>
+            </div>
+          </div>
+          <div class="anim-bus ${step > 0 ? "bus-live" : ""} ${cur.irq ? "bus-irq" : ""}">
+            <span class="bus-label">Common System Bus:</span>
+            <span class="anim-packet">${esc(cur.bus)}</span>
+          </div>
+        </div>
+        <p class="widget-note ${mode === "pio" && step > 0 ? "warn-note" : ""}">${esc(cur.note)}</p>
+      `;
+      container.querySelectorAll("[data-io-mode]").forEach((b) => b.addEventListener("click", () => { stop(); mode = b.dataset.ioMode; step = 0; render(); }));
+      container.querySelector("[data-io-play]").addEventListener("click", togglePlay);
+      container.querySelector("[data-io-step]").addEventListener("click", () => { stop(); step = (step + 1) % 4; render(); });
+      container.querySelector("[data-io-reset]").addEventListener("click", () => { stop(); step = 0; render(); });
+    }
+    render();
+  }
+
+  // 14. login-cycle-anim (M1-L4)
+  function loginCycleAnim(container) {
+    const steps = [
+      { active: "init", arrow: "spawns /sbin/getty on tty1", files: "inittab / systemd getty@.service", note: "1. PID 1 (`init`) spawns a fresh `getty` process on virtual console `/dev/tty1`." },
+      { active: "getty", arrow: "execs /bin/login student", files: "/etc/issue -> prints login:", note: "2. `getty` displays `login:`, reads username `student`, and hands control via `exec()` to `/bin/login`." },
+      { active: "login", arrow: "verifies hash & setuid(1000)", files: "/etc/passwd (metadata) + /etc/shadow (root-only hash)", note: "3. `/bin/login` checks password against `/etc/shadow`, sets `USER`, `SHELL`, `HOME`, and drops privileges to UID 1000." },
+      { active: "shell", arrow: "interactive session running", files: "/etc/shells validated -> /bin/bash", note: "4. User works in `/bin/bash`. Click 'Simulate exit' to watch `init` automatically respawn `getty`!" },
+      { active: "respawn", arrow: "SIGCHLD -> init respawns getty!", files: "Fresh tty1 login: prompt ready", note: "5. Shell exits -> kernel sends `SIGCHLD` to `PID 1` -> `init` immediately respawns `getty` so the terminal never stays dead." }
+    ];
+    let idx = 0;
+    let playing = false;
+    let timer = null;
+
+    function stop() {
+      playing = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (idx >= steps.length - 1) idx = 0;
+      render();
+      timer = trackInterval(() => {
+        if (idx < steps.length - 1) { idx++; render(); }
+        else { stop(); render(); }
+      }, 1350);
+    }
+
+    function render() {
+      const cur = steps[idx];
+      const nodes = [
+        { id: "init", title: "PID 1: init", sub: "Supervisor" },
+        { id: "getty", title: "getty (tty1)", sub: "Prompts username" },
+        { id: "login", title: "/bin/login", sub: "Checks shadow" },
+        { id: "shell", title: "/bin/bash", sub: "UID=1000" }
+      ];
+      container.innerHTML = `
+        ${makeHeader("Text Login & Respawn Loop Animator", "Trace how init -> getty -> /bin/login -> shell form an endless cycle.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${playing ? "active" : ""}" data-lg-play="1">${playing ? "⏸ Pause" : "▶ Auto-Play Cycle"}</button>
+          <button type="button" class="btn-mini" data-lg-next="1">Next Step →</button>
+          <button type="button" class="btn-mini" data-lg-exit="1">Simulate User \`exit\`</button>
+          <button type="button" class="btn-mini" data-lg-reset="1">Reset</button>
+        </div>
+        <div class="anim-stage">
+          <div class="anim-relay-track">
+            ${nodes.map((n) => `
+              <div class="relay-node ${(cur.active === n.id || (cur.active === "respawn" && n.id === "init")) ? "active" : ""}">
+                <span class="relay-dot">${esc(n.title.split(" ")[0])}</span>
+                <span class="relay-lbl">${esc(n.sub)}</span>
+              </div>
+            `).join('<span class="relay-arrow">&rarr;</span>')}
+          </div>
+          <div class="anim-bus bus-live">
+            <span class="bus-label">Active Handoff:</span>
+            <span class="anim-packet">${esc(cur.arrow)}</span>
+            <span class="muted">(${esc(cur.files)})</span>
+          </div>
+        </div>
+        <p class="widget-note">${esc(cur.note)}</p>
+      `;
+      container.querySelector("[data-lg-play]").addEventListener("click", togglePlay);
+      container.querySelector("[data-lg-next]").addEventListener("click", () => { stop(); idx = (idx + 1) % steps.length; render(); });
+      container.querySelector("[data-lg-exit]").addEventListener("click", () => { stop(); idx = 4; render(); });
+      container.querySelector("[data-lg-reset]").addEventListener("click", () => { stop(); idx = 0; render(); });
+    }
+    render();
+  }
+
+  // 15. inode-links-anim (M2-L4)
+  function inodeLinksAnim(container) {
+    let hasOrig = true;
+    let hasHard = false;
+    let hasSym = false;
+    let cmdLog = "Initial state: `orig` points to Inode #4091 (link_count=1). Try creating a hard link vs symlink, then `rm orig`!";
+
+    function render() {
+      const linkCount = (hasOrig ? 1 : 0) + (hasHard ? 1 : 0);
+      const dataAlive = linkCount > 0;
+      const symDangling = hasSym && !hasOrig;
+
+      container.innerHTML = `
+        ${makeHeader("Inode, Hard Link & Symlink Graph Simulator", "Watch directory entries, inode link_count, and disk blocks react live to ln and rm.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-mini" data-lk="hard" ${hasHard || !hasOrig ? "disabled" : ""}>ln orig hard2</button>
+          <button type="button" class="btn-mini" data-lk="sym" ${hasSym ? "disabled" : ""}>ln -s orig sym1</button>
+          <button type="button" class="btn-mini" data-lk="rm-orig" ${!hasOrig ? "disabled" : ""}>rm orig</button>
+          <button type="button" class="btn-mini" data-lk="rm-hard" ${!hasHard ? "disabled" : ""}>rm hard2</button>
+          <button type="button" class="btn-mini" data-lk="rm-sym" ${!hasSym ? "disabled" : ""}>rm sym1</button>
+          <button type="button" class="btn-chip" data-lk="reset">Reset</button>
+        </div>
+        <div class="inode-graph">
+          <div class="inode-col">
+            <div class="widget-label">Directory Entries</div>
+            ${hasOrig ? `<div class="anim-node node-ok"><strong>orig</strong><span>→ Inode #4091</span></div>` : `<div class="anim-node node-dead"><strong>orig</strong><span>(unlinked)</span></div>`}
+            ${hasHard ? `<div class="anim-node node-ok"><strong>hard2</strong><span>→ Inode #4091 (peer)</span></div>` : ""}
+            ${hasSym ? `<div class="anim-node ${symDangling ? "node-err" : "node-active"}"><strong>sym1</strong><span>Inode #4092 → path "orig" ${symDangling ? "(DANGLING!)" : ""}</span></div>` : ""}
+          </div>
+          <div class="inode-col">
+            <div class="widget-label">Inode Table</div>
+            <div class="anim-node ${dataAlive ? "node-active" : "node-dead"}">
+              <strong>Inode #4091</strong>
+              <span>link_count = <strong>${linkCount}</strong></span>
+              <span>${dataAlive ? "type: - (regular)" : "FREED (link_count == 0)"}</span>
+            </div>
+            ${hasSym ? `<div class="anim-node ${symDangling ? "node-err" : "node-active"}"><strong>Inode #4092</strong><span>type: l (symlink)</span><span>payload: "orig"</span></div>` : ""}
+          </div>
+          <div class="inode-col">
+            <div class="widget-label">Disk Data Blocks</div>
+            <div class="anim-node ${dataAlive ? "node-ok" : "node-dead"}">
+              <strong>Blocks [901..904]</strong>
+              <span>${dataAlive ? '"Hello TTCS!" (INTACT)' : "(Reclaimed / Free space)"}</span>
+            </div>
+          </div>
+        </div>
+        <p class="widget-note ${symDangling ? "warn-note" : ""}"><code>${esc(cmdLog)}</code></p>
+      `;
+
+      container.querySelectorAll("[data-lk]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const act = b.dataset.lk;
+          if (act === "hard") { hasHard = true; cmdLog = "$ ln orig hard2   # hard2 points straight to Inode #4091 -> link_count becomes 2!"; }
+          else if (act === "sym") { hasSym = true; cmdLog = '$ ln -s orig sym1  # sym1 gets NEW Inode #4092 storing pathname string "orig" (link_count of #4091 unchanged!).'; }
+          else if (act === "rm-orig") { hasOrig = false; cmdLog = "$ rm orig   # Unlinks orig. " + (hasHard ? "hard2 keeps link_count=1 so data survives!" : "link_count=0 -> data blocks freed!") + (hasSym ? " sym1 is now DANGLING!" : ""); }
+          else if (act === "rm-hard") { hasHard = false; cmdLog = "$ rm hard2  # link_count drops to " + (hasOrig ? "1" : "0 -> data freed!"); }
+          else if (act === "rm-sym") { hasSym = false; cmdLog = "$ rm sym1   # Deletes ONLY the symlink inode #4092; target data untouched."; }
+          else { hasOrig = true; hasHard = false; hasSym = false; cmdLog = "Reset: `orig` -> Inode #4091 (link_count=1)."; }
+          render();
+        });
+      });
+    }
+    render();
+  }
+
+  // 16. ipc-pipe-anim (M4-L3)
+  function ipcPipeAnim(container) {
+    let pipeType = "anon"; // "anon" | "fifo"
+    let buffer = ["line1", "line2"];
+    const cap = 6;
+    let writeClosed = false;
+    let readClosed = false;
+    let consumerPaused = false;
+    let streaming = false;
+    let timer = null;
+    let msg = "Pipe active in kernel RAM. Producer writes chunks; Consumer reads FIFO.";
+
+    function stopStream() {
+      streaming = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function writeChunk() {
+      if (writeClosed) { msg = "Write-end already closed."; render(); return; }
+      if (readClosed) { stopStream(); msg = "SIGPIPE! Writing to a pipe with ALL read-ends closed kills the writer with SIGPIPE!"; render(); return; }
+      if (buffer.length >= cap) { msg = "Writer BLOCKED: kernel pipe buffer is FULL (6/6)! Unpause or read a chunk."; render(); return; }
+      buffer.push("chunk" + (buffer.length + 1));
+      msg = "Producer wrote 1 chunk into kernel RAM FIFO buffer (" + buffer.length + "/6).";
+      render();
+    }
+
+    function readChunk() {
+      if (readClosed) { msg = "Read-end already closed."; render(); return; }
+      if (consumerPaused) { msg = "Consumer is paused."; render(); return; }
+      if (buffer.length === 0) {
+        msg = writeClosed ? "Consumer read EOF (0 bytes) because buffer is empty AND write-end is closed!" : "Consumer BLOCKED: pipe buffer is empty, waiting for writer...";
+        render();
+        return;
+      }
+      const item = buffer.shift();
+      msg = "Consumer read `" + item + "` in strict FIFO order (" + buffer.length + "/6 remaining).";
+      render();
+    }
+
+    function toggleStream() {
+      if (streaming) { stopStream(); render(); return; }
+      streaming = true;
+      render();
+      timer = trackInterval(() => {
+        if (!consumerPaused && buffer.length > 0 && !readClosed) readChunk();
+        else if (!writeClosed && !readClosed && buffer.length < cap) writeChunk();
+        else { stopStream(); render(); }
+      }, 900);
+    }
+
+    function render() {
+      const sigpipe = readClosed && !writeClosed;
+      const eof = writeClosed && buffer.length === 0;
+      const blockedFull = buffer.length >= cap;
+      container.innerHTML = `
+        ${makeHeader("Kernel Pipe & FIFO Ring-Buffer Animator", "Visualize producer/consumer blocking, EOF, and SIGPIPE inside kernel memory.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${pipeType === "anon" ? "active" : ""}" data-pt="anon">Anonymous Pipe (ls | grep)</button>
+          <button type="button" class="btn-chip ${pipeType === "fifo" ? "active" : ""}" data-pt="fifo">Named Pipe (mkfifo myfifo)</button>
+          <button type="button" class="btn-mini" data-p="write">Write Chunk →</button>
+          <button type="button" class="btn-mini" data-p="read">← Read Chunk</button>
+          <button type="button" class="btn-mini ${streaming ? "active" : ""}" data-p="stream">${streaming ? "⏸ Stop Stream" : "▶ Auto-Stream"}</button>
+          <button type="button" class="btn-mini ${consumerPaused ? "active" : ""}" data-p="pause">${consumerPaused ? "Resume Reader" : "Pause Reader"}</button>
+          <button type="button" class="btn-mini" data-p="close-w">Close Write-End</button>
+          <button type="button" class="btn-mini" data-p="close-r">Close Read-End</button>
+          <button type="button" class="btn-mini" data-p="reset">Reset</button>
+        </div>
+        <div class="pipe-diagram">
+          <div class="anim-node ${writeClosed ? "node-dead" : blockedFull ? "node-warn" : sigpipe ? "node-err" : "node-ok"}">
+            <div class="anim-node-title">Producer (${pipeType === "anon" ? "ls -l" : "echo > myfifo"})</div>
+            <div class="anim-node-sub">${writeClosed ? "FD closed" : sigpipe ? "⚡ SIGPIPE RISK" : blockedFull ? "BLOCKED (buffer full)" : "Ready (writes FD 1)"}</div>
+          </div>
+          <div class="pipe-buffer-box">
+            <div class="widget-label" style="margin-bottom:4px;">Kernel RAM FIFO (${buffer.length}/${cap}) ${pipeType === "fifo" ? "• Path: myfifo (0 B on disk)" : "• No path (RAM only)"}</div>
+            <div class="pipe-slots">
+              ${Array.from({ length: cap }, (_, i) => `<div class="pipe-slot ${buffer[i] ? "filled" : ""}">${esc(buffer[i] || "empty")}</div>`).join("")}
+            </div>
+          </div>
+          <div class="anim-node ${readClosed ? "node-dead" : eof ? "node-active" : consumerPaused ? "node-warn" : "node-ok"}">
+            <div class="anim-node-title">Consumer (${pipeType === "anon" ? "grep .c" : "cat < myfifo"})</div>
+            <div class="anim-node-sub">${readClosed ? "FD closed" : eof ? "EOF (exits 0)" : consumerPaused ? "PAUSED" : "Reading FD 0"}</div>
+          </div>
+        </div>
+        <p class="widget-note ${(sigpipe || blockedFull) ? "warn-note" : ""}">${esc(msg)}</p>
+      `;
+      container.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => { pipeType = b.dataset.pt; render(); }));
+      container.querySelectorAll("[data-p]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const act = b.dataset.p;
+          if (act === "write") writeChunk();
+          else if (act === "read") readChunk();
+          else if (act === "stream") toggleStream();
+          else if (act === "pause") { consumerPaused = !consumerPaused; msg = consumerPaused ? "Reader paused—write chunks to fill buffer and observe blocking!" : "Reader resumed."; render(); }
+          else if (act === "close-w") { writeClosed = true; msg = "Writer closed write-end. Remaining bytes drain, then reader receives EOF!"; render(); }
+          else if (act === "close-r") { readClosed = true; msg = "Reader closed read-end! Next write triggers SIGPIPE!"; render(); }
+          else { stopStream(); buffer = ["line1", "line2"]; writeClosed = false; readClosed = false; consumerPaused = false; msg = "Pipe reset."; render(); }
+        });
+      });
+    }
+    render();
+  }
+
+  // 17. signal-flow-anim (M4-L4)
+  function signalFlowAnim(container) {
+    let customHandler = false;
+    let procState = "Running"; // Running | Stopped | Terminated | Caught!
+    let lastSignal = "None";
+    let note = "Target process is running normally (PID 4899). Toggle the custom signal handler and fire signals to see which bypass it!";
+
+    function sendSig(sig) {
+      if (procState === "Terminated" && sig !== "reset") {
+        note = "Process already terminated! Click Reset to respawn PID 4899.";
+        render();
+        return;
+      }
+      lastSignal = sig;
+      if (sig === "SIGINT (2, Ctrl-C)") {
+        if (customHandler) { procState = "Caught!"; note = "Custom handler CAUGHT SIGINT (Ctrl-C): saved state instead of dying!"; }
+        else { procState = "Terminated"; note = "Default disposition for SIGINT (Ctrl-C): process terminated immediately."; }
+      } else if (sig === "SIGTSTP (20, Ctrl-Z)") {
+        if (customHandler) { procState = "Caught!"; note = "Note: SIGTSTP (Ctrl-Z) CAN be caught by a custom handler (unlike SIGSTOP)!"; }
+        else { procState = "Stopped"; note = "Process SUSPENDED (Stopped) by SIGTSTP. Resume it with `fg` (SIGCONT)!"; }
+      } else if (sig === "SIGCONT (18, fg)") {
+        procState = "Running";
+        note = "SIGCONT resumed the stopped process back into Running state!";
+      } else if (sig === "SIGTERM (15, kill)") {
+        if (customHandler) { procState = "Caught!"; note = "Custom handler CAUGHT SIGTERM (default of `kill 4899`)—process performed graceful cleanup!"; }
+        else { procState = "Terminated"; note = "Default disposition for SIGTERM (15): process terminated cleanly."; }
+      } else if (sig === "SIGKILL (9, kill -9)") {
+        procState = "Terminated";
+        note = customHandler
+          ? "BYPASSED HANDLER! SIGKILL (-9) CANNOT be caught, blocked, or ignored—the kernel killed PID 4899 unconditionally!"
+          : "SIGKILL (-9) forced immediate kernel termination.";
+      } else {
+        procState = "Running";
+        lastSignal = "None";
+        note = "Respawned PID 4899 in Running state.";
+      }
+      render();
+    }
+
+    function render() {
+      const stateCls = procState === "Running" ? "node-ok" : procState === "Stopped" ? "node-warn" : procState === "Caught!" ? "node-active" : "node-err";
+      container.innerHTML = `
+        ${makeHeader("Unix Signal Delivery & Handler Shield Animator", "Test Ctrl-C, Ctrl-Z, kill (SIGTERM), and uncatchable kill -9 (SIGKILL).", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${customHandler ? "active" : ""}" data-sig-handler="1">Custom Signal Handler: ${customHandler ? "ON (Catching)" : "OFF (Default)"}</button>
+          <button type="button" class="btn-mini" data-sig="SIGINT (2, Ctrl-C)">Ctrl-C (SIGINT)</button>
+          <button type="button" class="btn-mini" data-sig="SIGTSTP (20, Ctrl-Z)">Ctrl-Z (SIGTSTP)</button>
+          <button type="button" class="btn-mini" data-sig="SIGCONT (18, fg)">fg (SIGCONT)</button>
+          <button type="button" class="btn-mini" data-sig="SIGTERM (15, kill)">kill 4899 (SIGTERM)</button>
+          <button type="button" class="btn-mini" data-sig="SIGKILL (9, kill -9)">kill -9 (SIGKILL)</button>
+          <button type="button" class="btn-mini" data-sig="reset">Respawn</button>
+        </div>
+        <div class="anim-relay-track">
+          <div class="relay-node active"><span class="relay-dot">Sender</span><span class="relay-lbl">Keyboard / kill</span></div>
+          <span class="relay-arrow">&rarr;</span>
+          <div class="relay-node ${lastSignal !== "None" ? "active" : ""}"><span class="relay-dot">Kernel</span><span class="relay-lbl">${esc(lastSignal)}</span></div>
+          <span class="relay-arrow">&rarr;</span>
+          <div class="relay-node ${customHandler ? "passed" : ""}"><span class="relay-dot">Shield</span><span class="relay-lbl">${customHandler ? "Handler Active" : "Default Action"}</span></div>
+          <span class="relay-arrow">&rarr;</span>
+          <div class="anim-node ${stateCls}" style="min-width:155px;"><div class="anim-node-title">PID 4899</div><div class="anim-node-sub">State: <strong>${esc(procState)}</strong></div></div>
+        </div>
+        <p class="widget-note ${procState === "Terminated" && customHandler ? "warn-note" : ""}">${esc(note)}</p>
+      `;
+      container.querySelector("[data-sig-handler]").addEventListener("click", () => { customHandler = !customHandler; render(); });
+      container.querySelectorAll("[data-sig]").forEach((b) => b.addEventListener("click", () => sendSig(b.dataset.sig)));
+    }
+    render();
+  }
+
+  // 18. systemd-boot-anim (M7-L1)
+  function systemdBootAnim(container) {
+    let progress = 0; // 0..100
+    let running = false;
+    let timer = null;
+
+    function stop() {
+      running = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function startRace() {
+      stop();
+      progress = 0;
+      running = true;
+      render();
+      timer = trackInterval(() => {
+        progress = Math.min(100, progress + 10);
+        render();
+        if (progress >= 100) stop();
+      }, 180);
+    }
+
+    function render() {
+      const sysvServices = [
+        { name: "S01rsyslog", start: 0, end: 25 },
+        { name: "S02network", start: 25, end: 55 },
+        { name: "S03cron", start: 55, end: 78 },
+        { name: "S04sshd", start: 78, end: 100 }
+      ];
+      const systemdUnits = [
+        { name: "systemd-journald.socket", start: 0, end: 15 },
+        { name: "network.target", start: 5, end: 35 },
+        { name: "cron.service (parallel!)", start: 10, end: 32 },
+        { name: "ssh.service (After=network)", start: 35, end: 52 }
+      ];
+      const barPct = (s) => {
+        if (progress <= s.start) return 0;
+        if (progress >= s.end) return 100;
+        return Math.round(((progress - s.start) / (s.end - s.start)) * 100);
+      };
+
+      container.innerHTML = `
+        ${makeHeader("SysV Sequential vs. systemd Parallel Boot Race", "Click Race Boot Timelines to see why dependency + socket activation cuts boot time.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip active" data-race="start">${running ? "Racing..." : "▶ Race Boot Timelines"}</button>
+          <button type="button" class="btn-mini" data-race="reset">Reset</button>
+          <span class="muted">Timeline clock: <strong>${(progress * 0.04).toFixed(1)}s</strong></span>
+        </div>
+        <div class="widget-grid">
+          <div class="widget-card">
+            <div class="widget-label">System V (/etc/rc3.d — Strict Lexicographic)</div>
+            ${sysvServices.map((s) => `
+              <div class="race-row">
+                <div class="race-meta"><code>${esc(s.name)}</code><span>${barPct(s) === 100 ? "UP" : barPct(s) > 0 ? "Starting..." : "Waiting"}</span></div>
+                <div class="race-track"><div class="race-bar warn" style="width:${barPct(s)}%"></div></div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="widget-card">
+            <div class="widget-label">systemd (Dependency Graph + Socket Activation)</div>
+            ${systemdUnits.map((s) => `
+              <div class="race-row">
+                <div class="race-meta"><code>${esc(s.name)}</code><span>${barPct(s) === 100 ? "ACTIVE" : barPct(s) > 0 ? "Parallel..." : "Queued"}</span></div>
+                <div class="race-track"><div class="race-bar ok" style="width:${barPct(s)}%"></div></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <p class="widget-note">SysV waits sequentially (<code>S01</code> &rarr; <code>S02</code> &rarr; <code>S03</code> &rarr; <code>S04</code>). <code>systemd</code> pre-opens sockets and launches independent units concurrently, finishing around 2.1s instead of 4.0s.</p>
+      `;
+      container.querySelector('[data-race="start"]').addEventListener("click", startRace);
+      container.querySelector('[data-race="reset"]').addEventListener("click", () => { stop(); progress = 0; render(); });
+    }
+    render();
+  }
+
+  // 19. vfs-mount-anim (M8-L2)
+  function vfsMountAnim(container) {
+    let mounted = false;
+    let busyShell = false;
+    let msg = "Unmounted state: `/mnt/usb` currently holds `old_note.txt` on the root `ext4` disk.";
+
+    function render() {
+      container.innerHTML = `
+        ${makeHeader("VFS Unified Tree & mount/umount Animator", "Test how mounting hides existing mountpoint files and why open shells trigger 'target is busy'.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${!mounted ? "active" : ""}" data-vfs="mount" ${mounted ? "disabled" : ""}>mount /dev/sdb1 /mnt/usb</button>
+          <button type="button" class="btn-mini ${busyShell ? "active" : ""}" data-vfs="busy" ${!mounted ? "disabled" : ""}>${busyShell ? "cd ~ (Leave /mnt/usb)" : "cd /mnt/usb (Busy Shell)"}</button>
+          <button type="button" class="btn-mini" data-vfs="umount" ${!mounted ? "disabled" : ""}>umount /mnt/usb</button>
+        </div>
+        <div class="vfs-tree">
+          <div class="vfs-node">/ <span class="muted">(ext4 root /dev/sda1)</span></div>
+          <div class="vfs-node indent-1">├── /etc/fstab</div>
+          <div class="vfs-node indent-1 ${mounted ? "node-active" : ""}">├── /mnt/usb ${mounted ? '<span class="badge badge-ok">MOUNTED: /dev/sdb1 (vfat)</span>' : '<span class="muted">(mountpoint dir)</span>'}</div>
+          ${mounted ? `
+            <div class="vfs-node indent-2 ok">├── photos/ (from USB /dev/sdb1)</div>
+            <div class="vfs-node indent-2 ok">└── lab_backup.tar.gz (from USB /dev/sdb1)</div>
+            <div class="vfs-node indent-2 hidden-by-mount">└── [HIDDEN while mounted] old_note.txt (still safely on /dev/sda1!)</div>
+          ` : `
+            <div class="vfs-node indent-2">└── old_note.txt <span class="muted">(visible on root ext4)</span></div>
+          `}
+        </div>
+        <p class="widget-note ${busyShell ? "warn-note" : ""}">${esc(msg)}</p>
+      `;
+      container.querySelector('[data-vfs="mount"]').addEventListener("click", () => {
+        mounted = true;
+        msg = "Mounted `/dev/sdb1` (vfat) onto `/mnt/usb`! Notice `old_note.txt` is temporarily hidden (NOT deleted) until unmount.";
+        render();
+      });
+      container.querySelector('[data-vfs="busy"]').addEventListener("click", () => {
+        busyShell = !busyShell;
+        msg = busyShell ? "A terminal shell's CWD is now `/mnt/usb`! Try clicking `umount /mnt/usb`." : "Shell left `/mnt/usb`. You can cleanly unmount now.";
+        render();
+      });
+      container.querySelector('[data-vfs="umount"]').addEventListener("click", () => {
+        if (busyShell) {
+          msg = "umount: /mnt/usb: target is busy! (A running process/shell still holds an open reference inside `/mnt/usb`.)";
+        } else {
+          mounted = false;
+          msg = "Unmounted `/mnt/usb` cleanly—`old_note.txt` on the underlying `ext4` root immediately reappears!";
+        }
+        render();
+      });
+    }
+    render();
+  }
+
+  // 20. compilation-pipeline-anim (M9-L1)
+  function compilationPipelineAnim(container) {
+    let linkMode = "dynamic"; // "dynamic" | "static"
+    let stage = 0;
+    let playing = false;
+    let timer = null;
+
+    const stages = [
+      { key: "cpp", title: "1. Preprocess (-E)", out: "main.i", cmd: "gcc -E main.c -o main.i", desc: "Expands `#include <stdio.h>` and `#define` macros into pure C source." },
+      { key: "cc1", title: "2. Compile (-S)", out: "main.s", cmd: "gcc -S -Wall -O0 main.i -o main.s", desc: "Translates C syntax into CPU assembly instructions (`-O0` is GCC's actual default!)." },
+      { key: "as", title: "3. Assemble (-c)", out: "main.o", cmd: "gcc -c main.s -o main.o", desc: "Assembles relocatable machine code (`.o`), leaving external symbols like `printf` unresolved." },
+      { key: "ld", title: "4. Link (ld)", out: "a.out", cmd: () => linkMode === "static" ? "gcc -static main.o -lm -o app   # copies libm.a + libc.a inside app" : "gcc main.o -lm -o app           # records dynamic NEEDED libm.so", desc: () => linkMode === "static" ? "Linker copies `.a` archive object code directly into the executable (larger, standalone)." : "Linker embeds tiny PLT/GOT stubs referencing `libm.so` / `libc.so`." },
+      { key: "exec", title: "5. Load & Run", out: "RAM Process", cmd: () => linkMode === "static" ? "./app   # kernel maps standalone ELF directly" : "ldd ./app && ./app   # ld-linux.so resolves .so via /etc/ld.so.cache", desc: () => linkMode === "static" ? "Zero external `.so` lookup needed at startup." : "Runtime dynamic linker (`ld-linux.so`) maps shared `.so` pages into virtual RAM." }
+    ];
+
+    function stop() {
+      playing = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (stage >= stages.length - 1) stage = 0;
+      render();
+      timer = trackInterval(() => {
+        if (stage < stages.length - 1) { stage++; render(); }
+        else { stop(); render(); }
+      }, 1250);
+    }
+
+    function render() {
+      const s = stages[stage];
+      const cmd = typeof s.cmd === "function" ? s.cmd() : s.cmd;
+      const desc = typeof s.desc === "function" ? s.desc() : s.desc;
+      container.innerHTML = `
+        ${makeHeader("C Compilation & Linking Pipeline Animator", "Step through Preprocessing -> Compiling -> Assembling -> Linking -> Loading.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${linkMode === "dynamic" ? "active" : ""}" data-cmode="dynamic">Dynamic Linking (.so)</button>
+          <button type="button" class="btn-chip ${linkMode === "static" ? "active" : ""}" data-cmode="static">Static Linking (.a)</button>
+          <button type="button" class="btn-mini ${playing ? "active" : ""}" data-cplay="1">${playing ? "⏸ Pause" : "▶ Play Pipeline"}</button>
+          <button type="button" class="btn-mini" data-cstep="1">Next Stage →</button>
+        </div>
+        <div class="anim-relay-track">
+          ${stages.map((st, i) => `
+            <div class="relay-node ${i === stage ? "active" : i < stage ? "passed" : ""}" data-cjump="${i}">
+              <span class="relay-dot">${esc(st.out)}</span>
+              <span class="relay-lbl">${esc(st.title.split(" ")[1])}</span>
+            </div>
+          `).join('<span class="relay-arrow">&rarr;</span>')}
+        </div>
+        <pre class="widget-pre">${esc(cmd)}</pre>
+        <p class="widget-note">${esc(desc)}</p>
+      `;
+      container.querySelectorAll("[data-cmode]").forEach((b) => b.addEventListener("click", () => { linkMode = b.dataset.cmode; render(); }));
+      container.querySelector("[data-cplay]").addEventListener("click", togglePlay);
+      container.querySelector("[data-cstep]").addEventListener("click", () => { stop(); stage = (stage + 1) % stages.length; render(); });
+      container.querySelectorAll("[data-cjump]").forEach((b) => b.addEventListener("click", () => { stop(); stage = Number(b.dataset.cjump); render(); }));
+    }
+    render();
+  }
+
+  // 21. network-encapsulation-anim (M10-L1)
+  function networkEncapsulationAnim(container) {
+    const steps = [
+      { side: "Sender L7 (Application)", dod: "Application", layers: ["HTTP GET /"], note: "1. Browser generates HTTP request (`GET / HTTP/1.1`)." },
+      { side: "Sender L4 (Transport)", dod: "Transport", layers: ["TCP [src:51234 dst:80]", "HTTP GET /"], note: "2. TCP adds source/destination ports and sequence numbers (Segment)." },
+      { side: "Sender L3 (Network)", dod: "Internet", layers: ["IP [192.168.1.5 → 93.184.216.34]", "TCP", "HTTP GET /"], note: "3. IP adds logical source/destination IP addresses (Packet)." },
+      { side: "Physical Wire (L1–L2)", dod: "Link / Network Access", layers: ["ETH [MAC Frame]", "IP", "TCP", "HTTP GET /", "FCS"], note: "4. Ethernet wraps IP packet into a LAN Frame and transmits bits across cables/Wi-Fi!" },
+      { side: "Receiver Unwrap (L2 → L4)", dod: "Link -> Internet -> Transport", layers: ["TCP [reordered stream]", "HTTP GET /"], note: "5. Server strips Ethernet & IP headers, TCP checks sequence numbers & ACKs." },
+      { side: "Receiver L7 (Web Server)", dod: "Application", layers: ["HTTP GET / delivered to nginx!"], note: "6. Web server reads clean HTTP request from its accepted socket FD." }
+    ];
+    let step = 0;
+    let playing = false;
+    let timer = null;
+
+    function stop() {
+      playing = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (step >= steps.length - 1) step = 0;
+      render();
+      timer = trackInterval(() => {
+        if (step < steps.length - 1) { step++; render(); }
+        else { stop(); render(); }
+      }, 1250);
+    }
+
+    function render() {
+      const cur = steps[step];
+      container.innerHTML = `
+        ${makeHeader("Protocol Encapsulation & Unwrapping Animator", "Watch headers wrap down the sender stack and peel off up the receiver stack.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${playing ? "active" : ""}" data-nplay="1">${playing ? "⏸ Pause" : "▶ Play Packet Journey"}</button>
+          <button type="button" class="btn-mini" data-nstep="1">Step (${step + 1}/${steps.length}) →</button>
+          <button type="button" class="btn-mini" data-nreset="1">Reset</button>
+        </div>
+        <div class="anim-stage">
+          <div class="widget-kv"><strong>Active OSI Layer:</strong> <code>${esc(cur.side)}</code> &nbsp; <strong>DoD Model:</strong> <code>${esc(cur.dod)}</code></div>
+          <div class="encap-stack">
+            ${cur.layers.map((l, i) => `<span class="encap-layer tier-${i % 4}">${esc(l)}</span>`).join("")}
+          </div>
+        </div>
+        <p class="widget-note">${esc(cur.note)}</p>
+      `;
+      container.querySelector("[data-nplay]").addEventListener("click", togglePlay);
+      container.querySelector("[data-nstep]").addEventListener("click", () => { stop(); step = (step + 1) % steps.length; render(); });
+      container.querySelector("[data-nreset]").addEventListener("click", () => { stop(); step = 0; render(); });
+    }
+    render();
+  }
+
+  // 22. git-branch-merge-anim (M11-L3)
+  function gitBranchMergeAnim(container) {
+    let commits = [{ id: "C1", branch: "main" }, { id: "C2", branch: "main" }];
+    let mainIdx = 1;
+    let featIdx = null;
+    let head = "main";
+    let mergedMode = null; // null | "ff" | "3way"
+    let note = "HEAD points to `main` (at C2). Create a `feature` branch and try fast-forward vs 3-way merge!";
+
+    function render() {
+      container.innerHTML = `
+        ${makeHeader("Git Branch, HEAD & Merge Animator", "See how fast-forward simply slides pointers while diverged branches create a 2-parent merge commit.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-mini" data-gb="branch" ${featIdx !== null ? "disabled" : ""}>git switch -c feature</button>
+          <button type="button" class="btn-mini" data-gb="c-feat" ${featIdx === null || mergedMode ? "disabled" : ""}>Commit on feature</button>
+          <button type="button" class="btn-mini" data-gb="c-main" ${mergedMode ? "disabled" : ""}>Commit on main</button>
+          <button type="button" class="btn-chip active" data-gb="merge" ${featIdx === null || mergedMode ? "disabled" : ""}>Merge feature into main ▶</button>
+          <button type="button" class="btn-mini" data-gb="reset">Reset</button>
+        </div>
+        <div class="anim-relay-track">
+          ${commits.map((c, i) => {
+            const tags = [];
+            if (mainIdx === i) tags.push("main");
+            if (featIdx === i) tags.push("feature");
+            if ((head === "main" && mainIdx === i) || (head === "feature" && featIdx === i)) tags.push("HEAD");
+            return `
+              <div class="relay-node ${tags.length ? "active" : "passed"}">
+                <span class="relay-dot">${esc(c.id)}</span>
+                <span class="relay-lbl">${tags.length ? tags.join(" • ") : esc(c.branch)}</span>
+              </div>
+            `;
+          }).join('<span class="relay-arrow">&rarr;</span>')}
+        </div>
+        <p class="widget-note">${esc(note)}</p>
+      `;
+      container.querySelectorAll("[data-gb]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const op = b.dataset.gb;
+          if (op === "branch") {
+            featIdx = mainIdx;
+            head = "feature";
+            note = "$ git switch -c feature   # Created lightweight pointer `feature` at " + commits[featIdx].id + " and moved HEAD.";
+          } else if (op === "c-feat") {
+            commits.push({ id: "C" + (commits.length + 1), branch: "feature" });
+            featIdx = commits.length - 1;
+            head = "feature";
+            note = "Added commit " + commits[featIdx].id + " on `feature`. Notice `main` is still at " + commits[mainIdx].id + ".";
+          } else if (op === "c-main") {
+            commits.push({ id: "C" + (commits.length + 1), branch: "main" });
+            mainIdx = commits.length - 1;
+            head = "main";
+            note = "Added commit " + commits[mainIdx].id + " on `main`! Now `main` and `feature` have diverged.";
+          } else if (op === "merge") {
+            head = "main";
+            const diverged = commits.slice(mainIdx > featIdx ? featIdx + 1 : 0).some((c) => c.branch === "main") && mainIdx > 1 && featIdx !== mainIdx;
+            if (!diverged && featIdx > mainIdx) {
+              mainIdx = featIdx;
+              mergedMode = "ff";
+              note = "FAST-FORWARD MERGE! Because `main` had zero extra commits, Git simply slid `main` forward to " + commits[mainIdx].id + "!";
+            } else {
+              commits.push({ id: "M" + (commits.length + 1), branch: "merge (2 parents)" });
+              mainIdx = commits.length - 1;
+              mergedMode = "3way";
+              note = "3-WAY MERGE! Both branches had new commits, so Git created 2-parent merge commit " + commits[mainIdx].id + ".";
+            }
+          } else {
+            commits = [{ id: "C1", branch: "main" }, { id: "C2", branch: "main" }];
+            mainIdx = 1; featIdx = null; head = "main"; mergedMode = null;
+            note = "Reset to clean `main` at C2.";
+          }
+          render();
+        });
+      });
+    }
+    render();
+  }
+
+  // 23. ssh-handshake-anim (M12-L1)
+  function sshHandshakeAnim(container) {
+    const steps = [
+      { badge: "TCP Port 22", wire: "Client connects to sshd on TCP :22", note: "1. Client runs `ssh student@fmi.unibuc.ro`; TCP handshake opens encrypted channel negotiation on port 22." },
+      { badge: "Server Challenge", wire: "Server checks ~/.ssh/authorized_keys & sends random challenge", note: "2. Server looks up student's `.pub` public key in `~/.ssh/authorized_keys` and sends a cryptographic challenge." },
+      { badge: "Local Signature", wire: "Client signs challenge using local id_ed25519 (PRIVATE KEY STAYS ON CLIENT!)", note: "3. Crucial rule: your private key NEVER leaves your laptop—only the signed proof travels across the wire!" },
+      { badge: "Encrypted Shell", wire: "🔒 Authenticated! Encrypted interactive shell / scp / sftp open", note: "4. Server verifies signature using the `.pub` key and opens an encrypted shell session (replacing insecure telnet)." }
+    ];
+    let step = 0;
+    let playing = false;
+    let timer = null;
+
+    function stop() {
+      playing = false;
+      if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; }
+    }
+
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (step >= steps.length - 1) step = 0;
+      render();
+      timer = trackInterval(() => {
+        if (step < steps.length - 1) { step++; render(); }
+        else { stop(); render(); }
+      }, 1300);
+    }
+
+    function render() {
+      const s = steps[step];
+      container.innerHTML = `
+        ${makeHeader("SSH Public-Key Challenge-Response Animator", "See why the server only holds .pub while your private key never crosses the network.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${playing ? "active" : ""}" data-shplay="1">${playing ? "⏸ Pause" : "▶ Play SSH Handshake"}</button>
+          <button type="button" class="btn-mini" data-shstep="1">Step (${step + 1}/4) →</button>
+          <button type="button" class="btn-mini" data-shreset="1">Reset</button>
+        </div>
+        <div class="anim-row">
+          <div class="anim-node ${step === 2 ? "node-active" : step === 3 ? "node-ok" : ""}">
+            <div class="anim-node-title">Client Laptop</div>
+            <div class="anim-node-sub"><code>~/.ssh/id_ed25519</code> (0600, NEVER SENT)</div>
+          </div>
+          <div class="anim-bus bus-live" style="margin-top:0;">
+            <span class="badge">${esc(s.badge)}</span>
+            <span class="anim-packet">${esc(s.wire)}</span>
+          </div>
+          <div class="anim-node ${step === 1 ? "node-active" : step === 3 ? "node-ok" : ""}">
+            <div class="anim-node-title">Remote Server (sshd)</div>
+            <div class="anim-node-sub"><code>~/.ssh/authorized_keys</code> (.pub only)</div>
+          </div>
+        </div>
+        <p class="widget-note">${esc(s.note)}</p>
+      `;
+      container.querySelector("[data-shplay]").addEventListener("click", togglePlay);
+      container.querySelector("[data-shstep]").addEventListener("click", () => { stop(); step = (step + 1) % 4; render(); });
+      container.querySelector("[data-shreset]").addEventListener("click", () => { stop(); step = 0; render(); });
+    }
+    render();
+  }
+
+  window.TTCS_WIDGET_CLEANUP = clearWidgetTimers;
+
   window.TTCS_WIDGETS = {
     "boot-relay-lab": bootRelayLab,
     "chmod-umask-lab": chmodUmaskLab,
@@ -937,6 +1829,17 @@ Final x after  : ${preAfter}</pre>
     "storage-dd-fstab-lab": storageDdFstabLab,
     "makefile-dag-lab": makefileDagLab,
     "tcp-udp-lab": tcpUdpLab,
-    "git-flow-lab": gitFlowLab
+    "git-flow-lab": gitFlowLab,
+    "cpu-bus-dma-anim": cpuBusDmaAnim,
+    "login-cycle-anim": loginCycleAnim,
+    "inode-links-anim": inodeLinksAnim,
+    "ipc-pipe-anim": ipcPipeAnim,
+    "signal-flow-anim": signalFlowAnim,
+    "systemd-boot-anim": systemdBootAnim,
+    "vfs-mount-anim": vfsMountAnim,
+    "compilation-pipeline-anim": compilationPipelineAnim,
+    "network-encapsulation-anim": networkEncapsulationAnim,
+    "git-branch-merge-anim": gitBranchMergeAnim,
+    "ssh-handshake-anim": sshHandshakeAnim
   };
 })();

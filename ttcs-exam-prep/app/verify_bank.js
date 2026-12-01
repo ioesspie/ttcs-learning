@@ -20,9 +20,11 @@ const dataFiles = [
   "data/lessons_7_8.js",
   "data/lessons_9_10.js",
   "data/lessons_11_12.js",
+  "data/concepts.js",
   "data/questions_1_5.js",
   "data/questions_6_10.js",
   "data/questions_11_12.js",
+  "data/questions_extra.js",
   "data/mock_exams.js",
   "widgets.js"
 ];
@@ -79,20 +81,21 @@ for (const m of modules) {
   }
 }
 
-// Questions verification (12 per module * 12 = 144 core + 15 mock bonus = 159)
+// Questions verification (16 per module * 12 = 192 core + 15 mock bonus = 207)
 const coreQuestions = [
   ...(sandbox.window.TTCS_QUESTIONS_1_5 || []),
   ...(sandbox.window.TTCS_QUESTIONS_6_10 || []),
-  ...(sandbox.window.TTCS_QUESTIONS_11_12 || [])
+  ...(sandbox.window.TTCS_QUESTIONS_11_12 || []),
+  ...(sandbox.window.TTCS_QUESTIONS_EXTRA || [])
 ];
 const mockExams = sandbox.window.TTCS_MOCK_EXAMS || [];
 const mockBonus = sandbox.window.TTCS_MOCK_BONUS_QUESTIONS || [];
 const allQuestions = [...coreQuestions, ...mockBonus];
 
-assert(coreQuestions.length === 144, `Expected 144 core questions, got ${coreQuestions.length}`);
+assert(coreQuestions.length === 192, `Expected 192 core questions, got ${coreQuestions.length}`);
 assert(mockBonus.length === 15, `Expected 15 mock bonus questions, got ${mockBonus.length}`);
-assert(allQuestions.length === 159, `Expected 159 total questions, got ${allQuestions.length}`);
-assert(mockExams.length === 3, `Expected 3 mock exams, got ${mockExams.length}`);
+assert(allQuestions.length === 207, `Expected 207 total questions, got ${allQuestions.length}`);
+assert(mockExams.length === 4, `Expected 4 mock exams, got ${mockExams.length}`);
 
 const qIds = new Set();
 const placeholderRe = /\b(TODO|TBD|coming soon|placeholder)\b/i;
@@ -116,10 +119,10 @@ for (const q of allQuestions) {
 
 for (let m = 1; m <= 12; m++) {
   const mq = coreQuestions.filter((q) => q.moduleId === m);
-  assert(mq.length === 12, `Module ${m} expected 12 core questions, got ${mq.length}`);
-  assert(mq.filter((q) => q.difficulty === "fundamental").length === 4, `Module ${m} expected 4 fundamental`);
-  assert(mq.filter((q) => q.difficulty === "intermediate").length === 4, `Module ${m} expected 4 intermediate`);
-  assert(mq.filter((q) => q.difficulty === "advanced").length === 4, `Module ${m} expected 4 advanced`);
+  assert(mq.length === 16, `Module ${m} expected 16 core questions, got ${mq.length}`);
+  assert(mq.filter((q) => q.difficulty === "fundamental").length >= 4, `Module ${m} expected >=4 fundamental`);
+  assert(mq.filter((q) => q.difficulty === "intermediate").length >= 4, `Module ${m} expected >=4 intermediate`);
+  assert(mq.filter((q) => q.difficulty === "advanced").length >= 4, `Module ${m} expected >=4 advanced`);
   assert(mq.filter((q) => q.type === "tf").length >= 2, `Module ${m} expected >=2 tf`);
   assert(mq.filter((q) => q.type === "short").length >= 2, `Module ${m} expected >=2 short`);
 }
@@ -128,6 +131,14 @@ for (const exam of mockExams) {
   assert(Array.isArray(exam.questionIds) && exam.questionIds.length >= 20, `Mock exam ${exam.id} expected >=20 questions`);
   for (const qid of exam.questionIds) {
     assert(qIds.has(qid), `Mock exam ${exam.id} references unknown question ${qid}`);
+  }
+}
+const mock4 = mockExams.find((e) => e.id === "MOCK-4");
+assert(mock4, "Missing MOCK-4");
+if (mock4) {
+  const m4Mods = new Set(mock4.questionIds.map((qid) => allQuestions.find((q) => q.id === qid)?.moduleId));
+  for (let m = 1; m <= 12; m++) {
+    assert(m4Mods.has(m), `MOCK-4 missing coverage for Module ${m}`);
   }
 }
 
@@ -155,8 +166,20 @@ const expectedWidgets = [
   "storage-dd-fstab-lab",
   "makefile-dag-lab",
   "tcp-udp-lab",
-  "git-flow-lab"
+  "git-flow-lab",
+  "cpu-bus-dma-anim",
+  "login-cycle-anim",
+  "inode-links-anim",
+  "ipc-pipe-anim",
+  "signal-flow-anim",
+  "systemd-boot-anim",
+  "vfs-mount-anim",
+  "compilation-pipeline-anim",
+  "network-encapsulation-anim",
+  "git-branch-merge-anim",
+  "ssh-handshake-anim"
 ];
+assert(typeof sandbox.window.TTCS_WIDGET_CLEANUP === "function", "Missing TTCS_WIDGET_CLEANUP function");
 for (const wName of expectedWidgets) {
   assert(typeof widgets[wName] === "function", `Missing or invalid interactive widget: ${wName}`);
 }
@@ -186,12 +209,15 @@ for (const wName of expectedWidgets) {
     const el = makeMockEl();
     try {
       widgets[wName](el);
-      assert(el.innerHTML.length > 50, `Widget ${wName} rendered empty HTML`);
+      assert(el.innerHTML.length > 80, `Widget ${wName} rendered empty/too-short HTML`);
     } catch (err) {
       console.error(`FAIL widget render for ${wName}:`, err.message);
       failures++;
     }
   }
+}
+if (typeof sandbox.window.TTCS_WIDGET_CLEANUP === "function") {
+  sandbox.window.TTCS_WIDGET_CLEANUP();
 }
 
 const lessonIds = new Set();
@@ -218,13 +244,53 @@ for (let m = 1; m <= 12; m++) {
     assert(!placeholderRe.test(serialized), `Placeholder text found in ${l.id}`);
   });
 }
-assert(seenWidgets.size === 12, `Expected all 12 widgets attached to lessons, got ${seenWidgets.size}`);
+assert(seenWidgets.size === 23, `Expected all 23 widgets attached to lessons, got ${seenWidgets.size}`);
+
+// Every single lesson (48/48) must have >= 1 directly mapped question
+for (const lid of lessonIds) {
+  const directQs = allQuestions.filter((q) => q.lessonId === lid);
+  assert(directQs.length >= 1, `Lesson ${lid} has no directly mapped test question`);
+}
+
+// Concepts Encyclopedia integrity verification
+const concepts = sandbox.window.TTCS_CONCEPTS || [];
+assert(concepts.length >= 75, `Expected >= 75 concepts, got ${concepts.length}`);
+const conceptIds = new Set();
+for (const c of concepts) {
+  assert(c.id && !conceptIds.has(c.id), `Duplicate or missing concept id: ${c.id}`);
+  conceptIds.add(c.id);
+  assert(c.term && c.shortSummary && c.intuition && c.deepDive && c.examTips, `Concept ${c.id} missing required text fields`);
+  assert(c.moduleId >= 1 && c.moduleId <= 12, `Concept ${c.id} invalid moduleId ${c.moduleId}`);
+  assert(lessonIds.has(c.lessonId), `Concept ${c.id} references unknown lessonId ${c.lessonId}`);
+  assert(Array.isArray(c.externalLinks) && c.externalLinks.length >= 1, `Concept ${c.id} missing externalLinks`);
+  assert(!placeholderRe.test(JSON.stringify(c)), `Placeholder text found in concept ${c.id}`);
+}
+for (const c of concepts) {
+  for (const rid of (c.relatedIds || [])) {
+    assert(conceptIds.has(rid), `Concept ${c.id} references unknown relatedId "${rid}"`);
+  }
+}
+for (let m = 1; m <= 12; m++) {
+  const mc = concepts.filter((c) => c.moduleId === m);
+  assert(mc.length >= 3, `Module ${m} expected >= 3 concepts, got ${mc.length}`);
+}
+const mbrConcept = concepts.find((c) => c.id === "mbr");
+const gptConcept = concepts.find((c) => c.id === "gpt");
+assert(mbrConcept && mbrConcept.table && mbrConcept.table.rows.length >= 3, "MBR concept must include sector layout table");
+assert(gptConcept && gptConcept.table && gptConcept.table.rows.length >= 4, "GPT concept must include comparison table");
 
 // DOM ID consistency check between app.js and index.html
 const appJs = fs.readFileSync(path.join(appDir, "app.js"), "utf8");
 const htmlIds = new Set([...indexHtml.matchAll(/id=["']([^"']+)["']/g)].map((m) => m[1]));
 const dynamicIds = new Set([
   "lesson-widget-mount",
+  "lesson-concepts-strip",
+  "btn-lesson-quiz",
+  "btn-lesson-quiz-top",
+  "btn-drawer-goto-lesson",
+  "btn-drawer-test-concept",
+  "glossary-search",
+  "glossary-mod-filter",
   "btn-lesson-prev",
   "btn-lesson-toggle",
   "btn-lesson-complete-next",
@@ -259,6 +325,60 @@ const dynamicIds = new Set([
 for (const match of appJs.matchAll(/document\.getElementById\(["']([^"']+)["']\)/g)) {
   const id = match[1];
   assert(htmlIds.has(id) || dynamicIds.has(id), `app.js references missing HTML id "${id}"`);
+}
+
+// Behavioral unit tests on app.js pure helpers (gradeQuestion, linkConceptsInHtml, quiz mapping)
+const makeStubDomNode = () => ({
+  textContent: "",
+  innerHTML: "",
+  value: "all",
+  checked: true,
+  style: {},
+  classList: { toggle() {}, add() {}, remove() {}, contains() { return true; } },
+  dataset: {},
+  appendChild() {},
+  addEventListener() {},
+  scrollIntoView() {},
+  querySelector() { return makeStubDomNode(); },
+  querySelectorAll() { return []; }
+});
+const appSandbox = {
+  ...sandbox,
+  localStorage: { getItem() { return null; }, setItem() {} },
+  document: {
+    getElementById() { return makeStubDomNode(); },
+    querySelectorAll() { return []; },
+    createElement() { return makeStubDomNode(); },
+    addEventListener() {}
+  },
+  alert() {},
+  confirm() { return true; },
+  setInterval() { return 1; },
+  clearInterval() {},
+  setTimeout,
+  clearTimeout
+};
+appSandbox.window = appSandbox;
+vm.runInNewContext(appJs, appSandbox, { filename: "app.js" });
+const hooks = appSandbox.window.TTCS_TEST_HOOKS;
+assert(hooks && typeof hooks.gradeQuestion === "function", "Missing TTCS_TEST_HOOKS");
+if (hooks) {
+  assert(hooks.gradeQuestion({ type: "mcq", correctIndex: 2 }, 2).isCorrect === true, "MCQ grading failed");
+  assert(hooks.gradeQuestion({ type: "mcq", correctIndex: 2 }, 1).isCorrect === false, "MCQ wrong grading failed");
+  assert(hooks.gradeQuestion({ type: "tf", correctBool: false }, false).isCorrect === true, "T/F grading failed");
+  assert(hooks.gradeQuestion({ type: "short", acceptedAnswers: ["0640, 0740"] }, "  0640,0740 ").isCorrect === true, "Short normalization grading failed");
+
+  const linkedProse = hooks.linkConceptsInHtml("Traditional MBR vs modern GPT");
+  assert(linkedProse.includes('data-concept-id="mbr"') && linkedProse.includes('data-concept-id="gpt"'), "linkConceptsInHtml failed to link MBR and GPT");
+  const skippedCode = hooks.linkConceptsInHtml("<code>MBR</code> and <pre>GPT</pre>");
+  assert(!skippedCode.includes("data-concept-id"), "linkConceptsInHtml must not inject links inside <code> or <pre>");
+
+  for (const l of lessons) {
+    assert(hooks.getQuestionsForLesson(l).length >= 3, `Lesson ${l.id} quiz returned < 3 questions`);
+  }
+  for (const c of concepts) {
+    assert(hooks.getQuestionsForConcept(c).length >= 1, `Concept ${c.id} returned 0 testable questions`);
+  }
 }
 
 // Check widgets.js for placeholder strings too
@@ -325,5 +445,5 @@ if (failures > 0) {
 }
 
 console.log(
-  `OK: Verified ${modules.length} modules (${modules.filter((m) => m.isBonus).length} bonus), ${lessons.length} lessons, ${allQuestions.length} questions (${coreQuestions.length} core + ${mockBonus.length} mock bonus), ${mockExams.length} mock exams, ${errata.length} errata, ${expectedWidgets.length} interactive widgets, and ${requiredSlideTerms.length} slide-coverage regression checks with 0 failures.`
+  `OK: Verified ${modules.length} modules (${modules.filter((m) => m.isBonus).length} bonus), ${lessons.length} lessons, ${allQuestions.length} questions (${coreQuestions.length} core + ${mockBonus.length} mock bonus), ${mockExams.length} mock exams, ${errata.length} errata, ${expectedWidgets.length} interactive widgets, ${concepts.length} deep-dive concepts, and ${requiredSlideTerms.length} slide-coverage regression checks with 0 failures.`
 );

@@ -343,5 +343,26 @@ window.TTCS_MOCK_EXAMS = [
       "MX-12", "MX-13", "M9-A-01", "M9-A-02",
       "MX-14"
     ]
+  },
+  {
+    id: "MOCK-4",
+    title: "Mock Exam 4 — Complete Mastery & Lab Practical (All 12 Modules, M1–M12)",
+    description: "End-to-end exam spanning all 12 modules (Core M1–M10 + Bonus Git/SSH/tar/LaTeX M11–M12), featuring deep-dive concepts like GPT vs MBR, -fPIC, RFC 1918, and lab workflows.",
+    durationMinutes: 60,
+    modulesCovered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    questionIds: [
+      "EX-M1-01", "EX-M1-02", "EX-M1-04",
+      "EX-M2-01", "EX-M2-03", "EX-M2-04",
+      "EX-M3-01", "EX-M3-02", "EX-M3-03",
+      "EX-M4-01", "EX-M4-03", "EX-M4-04",
+      "EX-M5-01", "EX-M5-02", "EX-M5-04",
+      "EX-M6-01", "EX-M6-02", "EX-M6-04",
+      "EX-M7-01", "EX-M7-02", "EX-M7-04",
+      "EX-M8-02", "EX-M8-03", "EX-M8-04",
+      "EX-M9-01", "EX-M9-02", "EX-M9-04",
+      "EX-M10-01", "EX-M10-02", "EX-M10-03",
+      "M11-I-01", "M11-A-02", "EX-M11-03",
+      "M12-I-02", "EX-M12-01", "EX-M12-03"
+    ]
   }
 ];

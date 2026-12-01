@@ -61,7 +61,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Questions Attempted</div>
-          <div id="kpi-attempted" class="kpi-value">0 / 159</div>
+          <div id="kpi-attempted" class="kpi-value">0 / 207</div>
           <div id="kpi-accuracy" class="kpi-sub">Overall Accuracy: --%</div>
         </div>
         <div class="kpi-card">
@@ -131,6 +131,7 @@
             <span id="learn-overall-badge" class="badge">0 / 48</span>
           </div>
           <p class="muted" style="margin-top:0;">Work step-by-step from M1 to M12 (M11–M12 are Bonus Exam Labs), or jump to any module.</p>
+          <button type="button" id="btn-open-glossary" class="btn btn-secondary" style="width:100%;margin-bottom:10px;">Concept Encyclopedia &rarr;</button>
           <div id="roadmap-list" class="roadmap-list"></div>
         </aside>
 
@@ -175,6 +176,7 @@
               <option value="standard">Standard (Prioritize Due/Unseen)</option>
               <option value="missed">Missed / Weak Only</option>
               <option value="unseen">Unseen Only</option>
+              <option value="errata">Errata &amp; Classic Traps Only</option>
             </select>
           </div>
           <div class="filter-group">
@@ -272,15 +274,30 @@
       <div class="card">
         <div class="card-header">
           <h2>Slide Errata, Ambiguities &amp; Classic Exam Traps</h2>
-          <select id="errata-module-filter">
-            <option value="all">All Modules</option>
-          </select>
+          <div class="btn-row" style="margin-top:0;">
+            <select id="errata-module-filter">
+              <option value="all">All Modules</option>
+            </select>
+            <button type="button" id="btn-drill-errata" class="btn btn-primary">Drill All Errata &amp; Traps &rarr;</button>
+          </div>
         </div>
         <p class="muted">Verified discrepancies and precision notes extracted from the 11 lecture PDFs so you don't lose marks on subtle exam questions.</p>
         <div id="errata-list" class="errata-list"></div>
       </div>
     </section>
   </main>
+
+  <div id="concept-drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="concept-drawer" class="concept-drawer hidden" role="dialog" aria-modal="true" aria-label="Concept Deep-Dive">
+    <div class="drawer-header">
+      <div class="drawer-nav">
+        <button type="button" id="btn-drawer-back" class="btn btn-ghost hidden">&larr; Back</button>
+        <button type="button" id="btn-drawer-browse" class="btn btn-ghost">All Concepts</button>
+      </div>
+      <button type="button" id="btn-drawer-close" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <div id="concept-drawer-body" class="drawer-body"></div>
+  </aside>
 
   <script src="data/modules.js"></script>
   <script src="data/lessons_1_2.js"></script>
@@ -289,9 +306,11 @@
   <script src="data/lessons_7_8.js"></script>
   <script src="data/lessons_9_10.js"></script>
   <script src="data/lessons_11_12.js"></script>
+  <script src="data/concepts.js"></script>
   <script src="data/questions_1_5.js"></script>
   <script src="data/questions_6_10.js"></script>
   <script src="data/questions_11_12.js"></script>
+  <script src="data/questions_extra.js"></script>
   <script src="data/mock_exams.js"></script>
   <script src="widgets.js"></script>
   <script src="app.js"></script>

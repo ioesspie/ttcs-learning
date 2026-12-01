@@ -340,6 +340,7 @@ window.TTCS_LESSONS_3_4 = [
     title: "Unix Pipes & Named Pipes (FIFOs)",
     readMinutes: 5,
     lectureRefs: "Lecture 3 (S12), Lecture 4 (S14)",
+    interactiveWidget: "ipc-pipe-anim",
     intuition: "An **anonymous pipe (`|`)** is a temporary cardboard tube connecting two siblings standing next to each other (`cat hello.c | grep printf`)—once they finish, the tube vanishes. A **named pipe (FIFO)** is a permanent mailbox slot bolted onto the filesystem (`mkfifo myfifo`) so two complete strangers running in different terminals can pass a stream of bytes in strict First-In, First-Out order.",
     sections: [
       {
@@ -388,6 +389,7 @@ window.TTCS_LESSONS_3_4 = [
     title: "Unix Signals: Interrupts for User Processes",
     readMinutes: 6,
     lectureRefs: "Lecture 4, Slides 15–18",
+    interactiveWidget: "signal-flow-anim",
     intuition: "Earlier in Module 1, hardware used *interrupts* to tap the CPU on the shoulder. **Signals** are the software equivalent for user-space processes: asynchronous notifications delivered by the kernel or another process saying *'Hey! Stop what you're doing—someone pressed Ctrl-C, you divided by zero, or your child process just exited!'*",
     sections: [
       {

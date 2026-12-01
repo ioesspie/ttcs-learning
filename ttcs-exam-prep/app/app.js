@@ -16,13 +16,16 @@
   const ALL_CORE_QUESTIONS = [
     ...(window.TTCS_QUESTIONS_1_5 || []),
     ...(window.TTCS_QUESTIONS_6_10 || []),
-    ...(window.TTCS_QUESTIONS_11_12 || [])
+    ...(window.TTCS_QUESTIONS_11_12 || []),
+    ...(window.TTCS_QUESTIONS_EXTRA || [])
   ];
   const BONUS_QUESTIONS = window.TTCS_MOCK_BONUS_QUESTIONS || [];
   const ALL_QUESTIONS = [...ALL_CORE_QUESTIONS, ...BONUS_QUESTIONS];
   const QUESTION_BY_ID = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q]));
   const MODULES = window.TTCS_MODULES || [];
   const MODULE_BY_ID = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+  const ALL_CONCEPTS = window.TTCS_CONCEPTS || [];
+  const CONCEPT_BY_ID = Object.fromEntries(ALL_CONCEPTS.map((c) => [c.id, c]));
 
   // ---------------- State Persistence ----------------
   function defaultState() {
@@ -30,6 +33,7 @@
       questionStats: {},    // id -> { attempts, correctCount, streak, lastSeen, nextReviewAt }
       checklist: {},        // itemId -> boolean
       completedLessons: {}, // lessonId -> boolean
+      sanityMastered: {},   // "M1-L1-0" -> boolean
       lastLessonId: (ALL_LESSONS[0] && ALL_LESSONS[0].id) || "M1-L1",
       sessions: [],         // { date, mode, score, total, pct }
       mockHistory: []       // { examId, title, date, score, total, pct, grade10, failedConcepts }
@@ -45,6 +49,7 @@
         questionStats: parsed.questionStats || {},
         checklist: parsed.checklist || {},
         completedLessons: parsed.completedLessons || {},
+        sanityMastered: parsed.sanityMastered || {},
         lastLessonId: parsed.lastLessonId && LESSON_BY_ID[parsed.lastLessonId]
           ? parsed.lastLessonId
           : (ALL_LESSONS[0] && ALL_LESSONS[0].id) || "M1-L1",
@@ -216,7 +221,98 @@
     return html;
   }
 
+  function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Build sorted alias lookup for automatic HTML-safe concept hyperlinking
+  const CONCEPT_ALIAS_MAP = new Map();
+  const CONCEPT_ALIAS_LIST = [];
+  ALL_CONCEPTS.forEach((c) => {
+    const csSet = new Set(c.caseSensitiveAliases || []);
+    const candidates = [...(c.aliases || [])];
+    candidates.forEach((alias) => {
+      if (!alias || alias.length < 2) return;
+      const key = alias.toLowerCase();
+      if (!CONCEPT_ALIAS_MAP.has(key)) {
+        const entry = {
+          alias,
+          concept: c,
+          caseSensitive: csSet.has(alias)
+        };
+        CONCEPT_ALIAS_MAP.set(key, entry);
+        CONCEPT_ALIAS_LIST.push(entry);
+      }
+    });
+  });
+  CONCEPT_ALIAS_LIST.sort((a, b) => b.alias.length - a.alias.length);
+  const CONCEPT_MASTER_RE = CONCEPT_ALIAS_LIST.length
+    ? new RegExp(
+        "(" + CONCEPT_ALIAS_LIST.map((e) => escapeRegExp(escapeHtml(e.alias))).join("|") + ")",
+        "gi"
+      )
+    : null;
+
+  function linkConceptsInHtml(rawHtml, usedTracker) {
+    let html = String(rawHtml || "");
+    const seenInBlock = new Set();
+
+    // 1. Resolve explicit [[conceptId|Label]] or [[conceptId]] tags first
+    html = html.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/gi, (full, cid, label) => {
+      const c = CONCEPT_BY_ID[cid];
+      if (!c) return label || full;
+      seenInBlock.add(c.id);
+      if (usedTracker) usedTracker.add(c.id);
+      const text = label || escapeHtml(c.term);
+      return `<button type="button" class="concept-link" data-concept-id="${escapeHtml(c.id)}" title="${escapeHtml(c.shortSummary)}">${text}</button>`;
+    });
+
+    if (!CONCEPT_MASTER_RE) return html;
+
+    // 2. Auto-link text segments outside HTML tags and outside <code>, <pre>, <a>, <button>
+    const segments = html.split(/(<[^>]+>)/g);
+    const skipDepth = { code: 0, pre: 0, a: 0, button: 0 };
+
+    return segments
+      .map((seg) => {
+        if (seg.startsWith("<") && seg.endsWith(">")) {
+          const m = seg.match(/^<\s*(\/?)\s*([a-z0-9]+)/i);
+          if (m) {
+            const closing = Boolean(m[1]);
+            const tag = m[2].toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(skipDepth, tag)) {
+              if (closing) skipDepth[tag] = Math.max(0, skipDepth[tag] - 1);
+              else if (!/\/>\s*$/.test(seg)) skipDepth[tag]++;
+            }
+          }
+          return seg;
+        }
+        if (skipDepth.code > 0 || skipDepth.pre > 0 || skipDepth.a > 0 || skipDepth.button > 0) {
+          return seg;
+        }
+        return seg.replace(CONCEPT_MASTER_RE, (match, _g1, offset, fullStr) => {
+          const entry = CONCEPT_ALIAS_MAP.get(match.toLowerCase());
+          if (!entry) return match;
+          if (entry.caseSensitive && match !== escapeHtml(entry.alias)) return match;
+          if (seenInBlock.has(entry.concept.id)) return match;
+
+          const beforeChar = offset > 0 ? fullStr[offset - 1] : "";
+          const afterChar = offset + match.length < fullStr.length ? fullStr[offset + match.length] : "";
+          if (/^[A-Za-z0-9_]/.test(match) && /[A-Za-z0-9_/-]/.test(beforeChar)) return match;
+          if (/[A-Za-z0-9_]$/.test(match) && /[A-Za-z0-9_]/.test(afterChar)) return match;
+
+          seenInBlock.add(entry.concept.id);
+          if (usedTracker) usedTracker.add(entry.concept.id);
+          return `<button type="button" class="concept-link" data-concept-id="${escapeHtml(entry.concept.id)}" title="${escapeHtml(entry.concept.shortSummary)}">${match}</button>`;
+        });
+      })
+      .join("");
+  }
+
   function switchView(viewName) {
+    if (typeof window.TTCS_WIDGET_CLEANUP === "function") {
+      window.TTCS_WIDGET_CLEANUP();
+    }
     navButtons.forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
     views.forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
     if (viewName === "dashboard") renderDashboard();
@@ -440,6 +536,7 @@
           questionStats: parsed.questionStats || {},
           checklist: parsed.checklist || {},
           completedLessons: parsed.completedLessons || {},
+          sanityMastered: parsed.sanityMastered || {},
           lastLessonId: parsed.lastLessonId && LESSON_BY_ID[parsed.lastLessonId]
             ? parsed.lastLessonId
             : (ALL_LESSONS[0] && ALL_LESSONS[0].id) || "M1-L1",
@@ -510,6 +607,13 @@
       });
     } else if (mode === "unseen") {
       pool = pool.filter((q) => !state.questionStats[q.id] || state.questionStats[q.id].attempts === 0);
+    } else if (mode === "errata") {
+      pool = pool.filter(
+        (q) =>
+          /errat|trap/i.test(q.concept || "") ||
+          /erratum/i.test(q.explanation || "") ||
+          String(q.id).startsWith("MX-")
+      );
     }
 
     // Prioritize overdue spaced repetition -> unseen -> lowest accuracy
@@ -1125,7 +1229,10 @@
         <div class="checklist-group">
           <div class="card-header">
             <h3>${escapeHtml(m.code)}: ${escapeHtml(m.title)}${m.isBonus ? ' <span class="badge-bonus">Bonus</span>' : ""} <span class="muted">(${escapeHtml(m.lectures)})</span></h3>
-            <span class="badge">${mDone} / ${mTotal}</span>
+            <div class="btn-row" style="margin-top:0;">
+              <span class="badge">${mDone} / ${mTotal}</span>
+              <button type="button" class="btn btn-secondary btn-xs" data-checklist-test-mod="${m.id}">Test ${escapeHtml(m.code)} &rarr;</button>
+            </div>
           </div>
           ${m.checklist
             .map(
@@ -1149,6 +1256,9 @@
         renderChecklist();
       });
     });
+    container.querySelectorAll("[data-checklist-test-mod]").forEach((btn) => {
+      btn.addEventListener("click", () => launchModulePractice(Number(btn.dataset.checklistTestMod)));
+    });
   }
 
   // ---------------- Errata & Traps ----------------
@@ -1161,6 +1271,19 @@
   });
   errataFilterEl.addEventListener("change", renderErrata);
 
+  document.getElementById("btn-drill-errata").addEventListener("click", () => {
+    selectedModules = new Set(MODULES.map((m) => m.id));
+    filterDiffEl.value = "all";
+    filterTypeEl.value = "all";
+    filterModeEl.value = "errata";
+    filterCountEl.value = "all";
+    renderModuleChips();
+    updateMatchCount();
+    switchView("practice");
+    const pool = getMatchingPracticeQuestions();
+    startPracticeSession(pool, "Errata & Classic Exam Traps Drill");
+  });
+
   function renderErrata() {
     const filterVal = errataFilterEl.value;
     const list = (window.TTCS_ERRATA || []).filter((e) => filterVal === "all" || String(e.moduleId) === filterVal);
@@ -1172,13 +1295,304 @@
             <div class="card-header">
               <strong>${escapeHtml(e.id)} &bull; ${escapeHtml(mod ? mod.code : "")} (${escapeHtml(e.lectureRef)})</strong>
             </div>
-            <div><strong>Slide Statement:</strong> ${formatRichText(e.slideClaim)}</div>
-            <div class="small-mt"><strong>Technical Reality:</strong> ${formatRichText(e.actualBehavior)}</div>
-            <div class="small-mt"><strong>Exam Advice:</strong> ${formatRichText(e.examAdvice)}</div>
+            <div><strong>Slide Statement:</strong> ${linkConceptsInHtml(formatRichText(e.slideClaim))}</div>
+            <div class="small-mt"><strong>Technical Reality:</strong> ${linkConceptsInHtml(formatRichText(e.actualBehavior))}</div>
+            <div class="small-mt"><strong>Exam Advice:</strong> ${linkConceptsInHtml(formatRichText(e.examAdvice))}</div>
           </div>`;
       })
       .join("");
   }
+
+  // ---------------- Concept & Lesson Question Helpers ----------------
+  function getQuestionsForLesson(lesson) {
+    if (!lesson) return [];
+    const direct = ALL_QUESTIONS.filter((q) => q.lessonId === lesson.id);
+    const seen = new Set(direct.map((q) => q.id));
+    const lessonConcepts = ALL_CONCEPTS.filter((c) => c.lessonId === lesson.id);
+    const keywords = new Set();
+    lesson.title
+      .toLowerCase()
+      .split(/[^a-z0-9_./-]+/)
+      .filter((w) => w.length >= 3)
+      .forEach((w) => keywords.add(w));
+    lessonConcepts.forEach((c) => {
+      keywords.add(c.id);
+      (c.aliases || []).forEach((a) => {
+        if (a.length >= 3) keywords.add(a.toLowerCase());
+      });
+    });
+
+    const modQs = ALL_QUESTIONS.filter((q) => q.moduleId === lesson.moduleId && !seen.has(q.id));
+    const matched = [];
+    const remainder = [];
+    modQs.forEach((q) => {
+      const hay = `${q.concept || ""} ${q.prompt || ""} ${(q.conceptIds || []).join(" ")}`.toLowerCase();
+      let hits = 0;
+      if ((q.conceptIds || []).some((cid) => lessonConcepts.some((lc) => lc.id === cid))) hits += 3;
+      keywords.forEach((kw) => {
+        if (hay.includes(kw)) hits++;
+      });
+      if (hits > 0) matched.push({ q, hits });
+      else remainder.push(q);
+    });
+    matched.sort((a, b) => b.hits - a.hits);
+
+    const out = [...direct, ...matched.map((x) => x.q)];
+    for (let i = 0; i < remainder.length && out.length < 5; i++) {
+      out.push(remainder[i]);
+    }
+    return out.slice(0, 6);
+  }
+
+  function getQuestionsForConcept(concept) {
+    if (!concept) return [];
+    const direct = ALL_QUESTIONS.filter((q) => Array.isArray(q.conceptIds) && q.conceptIds.includes(concept.id));
+    const seen = new Set(direct.map((q) => q.id));
+    const terms = [concept.term, ...(concept.aliases || [])]
+      .filter((t) => t && t.length >= 3)
+      .map((t) => t.toLowerCase());
+    const modQs = ALL_QUESTIONS.filter((q) => q.moduleId === concept.moduleId && !seen.has(q.id));
+    const matched = [];
+    const remainder = [];
+    modQs.forEach((q) => {
+      const hay = `${q.concept || ""} ${q.prompt || ""} ${q.explanation || ""}`.toLowerCase();
+      const hits = terms.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
+      if (hits > 0) matched.push({ q, hits });
+      else remainder.push(q);
+    });
+    matched.sort((a, b) => b.hits - a.hits);
+
+    const out = [...direct, ...matched.map((x) => x.q)];
+    if (out.length === 0 && remainder.length > 0) {
+      return remainder.slice(0, 4);
+    }
+    return out.slice(0, 6);
+  }
+
+  // ---------------- Concept Deep-Dive Drawer ----------------
+  const drawerEl = document.getElementById("concept-drawer");
+  const drawerBackdropEl = document.getElementById("concept-drawer-backdrop");
+  const drawerBodyEl = document.getElementById("concept-drawer-body");
+  const drawerBackBtn = document.getElementById("btn-drawer-back");
+  let drawerHistory = [];
+  let activeDrawerView = null; // { type: "concept", id } | { type: "glossary", query, modId }
+
+  function updateDrawerBackBtn() {
+    drawerBackBtn.classList.toggle("hidden", drawerHistory.length === 0);
+  }
+
+  function showDrawerShell() {
+    drawerEl.classList.remove("hidden");
+    drawerBackdropEl.classList.remove("hidden");
+  }
+
+  function closeConceptDrawer() {
+    drawerEl.classList.add("hidden");
+    drawerBackdropEl.classList.add("hidden");
+    drawerHistory = [];
+    activeDrawerView = null;
+    updateDrawerBackBtn();
+  }
+
+  function openConceptDrawer(conceptId, pushHistory = true) {
+    const c = CONCEPT_BY_ID[conceptId];
+    if (!c) return;
+    if (pushHistory && activeDrawerView) {
+      drawerHistory.push(activeDrawerView);
+    }
+    activeDrawerView = { type: "concept", id: conceptId };
+    updateDrawerBackBtn();
+    showDrawerShell();
+    renderConceptDrawer(c);
+  }
+
+  function openGlossaryDrawer(pushHistory = true) {
+    if (pushHistory && activeDrawerView && activeDrawerView.type !== "glossary") {
+      drawerHistory.push(activeDrawerView);
+    }
+    activeDrawerView = { type: "glossary", query: "", modId: "all" };
+    updateDrawerBackBtn();
+    showDrawerShell();
+    renderGlossaryDrawer();
+  }
+
+  function renderConceptDrawer(c) {
+    const mod = MODULE_BY_ID[c.moduleId];
+    const relQs = getQuestionsForConcept(c);
+    const tableHtml =
+      c.table && Array.isArray(c.table.headers) && Array.isArray(c.table.rows)
+        ? `
+        <table class="report-table">
+          <thead><tr>${c.table.headers.map((h) => `<th>${formatRichText(h)}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${c.table.rows
+              .map((row) => `<tr>${row.map((cell) => `<td>${formatRichText(cell)}</td>`).join("")}</tr>`)
+              .join("")}
+          </tbody>
+        </table>`
+        : "";
+    const underHoodHtml = c.underTheHood
+      ? `<div class="drawer-block"><h3>Under the Hood</h3><pre class="code-block">${escapeHtml(c.underTheHood)}</pre></div>`
+      : "";
+    const relatedHtml = (c.relatedIds || [])
+      .map((rid) => CONCEPT_BY_ID[rid])
+      .filter(Boolean)
+      .map(
+        (rc) =>
+          `<button type="button" class="concept-pill" data-concept-id="${escapeHtml(rc.id)}">${escapeHtml(rc.term)}</button>`
+      )
+      .join("");
+    const extHtml = (c.externalLinks || [])
+      .map(
+        (l) =>
+          `<li><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)}</a></li>`
+      )
+      .join("");
+
+    drawerBodyEl.innerHTML = `
+      <div class="drawer-meta">
+        <span class="badge">${escapeHtml(mod ? mod.code : "M" + c.moduleId)} &bull; ${escapeHtml(c.lessonId)}</span>
+        <button type="button" id="btn-drawer-goto-lesson" class="btn btn-secondary btn-xs">Open Lesson ${escapeHtml(c.lessonId)} &rarr;</button>
+      </div>
+      <h2 class="drawer-title">${escapeHtml(c.term)}</h2>
+      <p class="muted" style="margin-top:0;">${escapeHtml(c.shortSummary)}</p>
+
+      <div class="intuition-box">
+        <div class="box-kicker">Intuition</div>
+        ${formatParagraphs(c.intuition)}
+      </div>
+
+      <div class="drawer-block">
+        <h3>In-Depth Explanation</h3>
+        ${formatParagraphs(c.deepDive)}
+        ${tableHtml}
+      </div>
+
+      ${underHoodHtml}
+
+      <div class="callout-box callout-trap">
+        <span class="callout-badge">Exam Precision &amp; Traps</span>
+        <div>${formatParagraphs(c.examTips)}</div>
+      </div>
+
+      ${
+        relatedHtml
+          ? `<div class="drawer-block"><h3>Connected Concepts</h3><div class="concept-pill-row">${relatedHtml}</div></div>`
+          : ""
+      }
+
+      ${
+        extHtml
+          ? `<div class="drawer-block"><h3>Authoritative References</h3><ul class="go-deeper-list">${extHtml}</ul></div>`
+          : ""
+      }
+
+      <div class="drawer-footer-cta">
+        <button type="button" id="btn-drawer-test-concept" class="btn btn-primary" style="width:100%;">
+          Test This Concept (${relQs.length} Question${relQs.length === 1 ? "" : "s"}) &rarr;
+        </button>
+      </div>
+    `;
+
+    document.getElementById("btn-drawer-goto-lesson").addEventListener("click", () => {
+      closeConceptDrawer();
+      switchView("learn");
+      openLesson(c.lessonId);
+    });
+
+    document.getElementById("btn-drawer-test-concept").addEventListener("click", () => {
+      closeConceptDrawer();
+      switchView("practice");
+      startPracticeSession(relQs, `Concept Drill: ${c.term}`);
+    });
+  }
+
+  function renderGlossaryDrawer() {
+    const q = (activeDrawerView && activeDrawerView.query) || "";
+    const modFilter = (activeDrawerView && activeDrawerView.modId) || "all";
+    const ql = q.trim().toLowerCase();
+    const filtered = ALL_CONCEPTS.filter((c) => {
+      if (modFilter !== "all" && String(c.moduleId) !== modFilter) return false;
+      if (!ql) return true;
+      return (
+        c.term.toLowerCase().includes(ql) ||
+        c.shortSummary.toLowerCase().includes(ql) ||
+        (c.aliases || []).some((a) => a.toLowerCase().includes(ql))
+      );
+    });
+
+    drawerBodyEl.innerHTML = `
+      <h2 class="drawer-title">TTCS Concept Encyclopedia (${ALL_CONCEPTS.length})</h2>
+      <p class="muted" style="margin-top:0;">Click any concept for a full deep dive, byte diagrams, related topics, and instant practice questions.</p>
+      <div class="glossary-controls">
+        <input id="glossary-search" type="search" placeholder="Search MBR, GPT, inode, SIGKILL, -fPIC..." value="${escapeHtml(q)}" />
+        <select id="glossary-mod-filter">
+          <option value="all" ${modFilter === "all" ? "selected" : ""}>All Modules (M1–M12)</option>
+          ${MODULES.map(
+            (m) => `<option value="${m.id}" ${modFilter === String(m.id) ? "selected" : ""}>${escapeHtml(m.code)}: ${escapeHtml(m.title)}</option>`
+          ).join("")}
+        </select>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">Showing ${filtered.length} of ${ALL_CONCEPTS.length} concepts</div>
+      <div class="glossary-grid">
+        ${filtered
+          .map((c) => {
+            const mod = MODULE_BY_ID[c.moduleId];
+            return `
+            <button type="button" class="glossary-card" data-concept-id="${escapeHtml(c.id)}">
+              <div class="glossary-card-top">
+                <strong>${escapeHtml(c.term)}</strong>
+                <span class="badge badge-outline">${escapeHtml(mod ? mod.code : "M" + c.moduleId)}</span>
+              </div>
+              <span class="muted">${escapeHtml(c.shortSummary)}</span>
+            </button>`;
+          })
+          .join("")}
+      </div>
+    `;
+
+    const searchInp = document.getElementById("glossary-search");
+    const modSel = document.getElementById("glossary-mod-filter");
+    searchInp.addEventListener("input", () => {
+      activeDrawerView.query = searchInp.value;
+      const pos = searchInp.selectionStart;
+      renderGlossaryDrawer();
+      const nextInp = document.getElementById("glossary-search");
+      if (nextInp) {
+        nextInp.focus();
+        nextInp.setSelectionRange(pos, pos);
+      }
+    });
+    modSel.addEventListener("change", () => {
+      activeDrawerView.modId = modSel.value;
+      renderGlossaryDrawer();
+    });
+  }
+
+  drawerBackBtn.addEventListener("click", () => {
+    const prev = drawerHistory.pop();
+    if (!prev) {
+      updateDrawerBackBtn();
+      return;
+    }
+    if (prev.type === "concept") openConceptDrawer(prev.id, false);
+    else openGlossaryDrawer(false);
+  });
+  document.getElementById("btn-drawer-browse").addEventListener("click", () => openGlossaryDrawer(true));
+  document.getElementById("btn-drawer-close").addEventListener("click", closeConceptDrawer);
+  drawerBackdropEl.addEventListener("click", closeConceptDrawer);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !drawerEl.classList.contains("hidden")) {
+      closeConceptDrawer();
+    }
+  });
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest("[data-concept-id]") : null;
+    if (btn && btn.dataset.conceptId) {
+      openConceptDrawer(btn.dataset.conceptId, true);
+    }
+  });
+  document.getElementById("btn-open-glossary").addEventListener("click", () => openGlossaryDrawer(true));
 
   // ---------------- Guided Learning Path (Learn / Roadmap) ----------------
   function launchModulePractice(moduleId) {
@@ -1205,6 +1619,9 @@
   }
 
   function renderLearnView() {
+    if (typeof window.TTCS_WIDGET_CLEANUP === "function") {
+      window.TTCS_WIDGET_CLEANUP();
+    }
     if (ALL_LESSONS.length === 0) return;
     const currentId = LESSON_BY_ID[state.lastLessonId] ? state.lastLessonId : ALL_LESSONS[0].id;
     const currentIdx = ALL_LESSONS.findIndex((l) => l.id === currentId);
@@ -1214,7 +1631,7 @@
 
     document.getElementById("learn-overall-badge").textContent = `${doneTotal} / ${ALL_LESSONS.length}`;
 
-    // Render sidebar roadmap grouped by M1-M10
+    // Render sidebar roadmap grouped by M1-M12
     const roadmapEl = document.getElementById("roadmap-list");
     roadmapEl.innerHTML = MODULES.map((m) => {
       const mLessons = ALL_LESSONS.filter((l) => l.moduleId === m.id);
@@ -1250,12 +1667,17 @@
       btn.addEventListener("click", () => launchModulePractice(Number(btn.dataset.drillMod)));
     });
 
-    // Render active lesson content
+    // Render active lesson content with Concept Hyperlinks
     const isCompleted = Boolean(state.completedLessons[lesson.id]);
     const prevLesson = currentIdx > 0 ? ALL_LESSONS[currentIdx - 1] : null;
     const nextLesson = currentIdx + 1 < ALL_LESSONS.length ? ALL_LESSONS[currentIdx + 1] : null;
     const moduleLessons = ALL_LESSONS.filter((l) => l.moduleId === lesson.moduleId);
     const isLastInModule = lesson.lessonNumber === moduleLessons.length;
+
+    const usedConceptIds = new Set();
+    ALL_CONCEPTS.filter((c) => c.lessonId === lesson.id).forEach((c) => usedConceptIds.add(c.id));
+
+    const intuitionHtml = linkConceptsInHtml(formatParagraphs(lesson.intuition), usedConceptIds);
 
     const sectionsHtml = (lesson.sections || [])
       .map((sec) => {
@@ -1266,7 +1688,7 @@
               <thead><tr>${sec.table.headers.map((h) => `<th>${formatRichText(h)}</th>`).join("")}</tr></thead>
               <tbody>
                 ${sec.table.rows
-                  .map((row) => `<tr>${row.map((cell) => `<td>${formatRichText(cell)}</td>`).join("")}</tr>`)
+                  .map((row) => `<tr>${row.map((cell) => `<td>${linkConceptsInHtml(formatRichText(cell), usedConceptIds)}</td>`).join("")}</tr>`)
                   .join("")}
               </tbody>
             </table>`;
@@ -1274,7 +1696,7 @@
         return `
           <section class="lesson-section">
             <h2>${escapeHtml(sec.heading)}</h2>
-            ${formatParagraphs(sec.body)}
+            ${linkConceptsInHtml(formatParagraphs(sec.body), usedConceptIds)}
             ${tableHtml}
           </section>`;
       })
@@ -1287,7 +1709,7 @@
           <h3>${escapeHtml(wt.title)}</h3>
           <pre class="code-block">${escapeHtml(wt.code)}</pre>
           <ol class="walkthrough-steps">
-            ${(wt.steps || []).map((st) => `<li>${formatRichText(st)}</li>`).join("")}
+            ${(wt.steps || []).map((st) => `<li>${linkConceptsInHtml(formatRichText(st), usedConceptIds)}</li>`).join("")}
           </ol>
         </div>`
       : "";
@@ -1303,7 +1725,7 @@
         <div class="callout-box callout-${escapeHtml(c.kind)}">
           <span class="callout-badge">${escapeHtml(badgeLabels[c.kind] || c.kind)}</span>
           <div><strong>${escapeHtml(c.title)}</strong></div>
-          <div class="small-mt">${formatParagraphs(c.body)}</div>
+          <div class="small-mt">${linkConceptsInHtml(formatParagraphs(c.body), usedConceptIds)}</div>
         </div>`
       )
       .join("");
@@ -1313,22 +1735,43 @@
         <div class="sanity-section">
           <h3>Quick Sanity Check</h3>
           ${lesson.sanityChecks
-            .map(
-              (sc, i) => `
-            <div class="sanity-card">
-              <div><strong>Q${i + 1}:</strong> ${formatRichText(sc.question)}</div>
+            .map((sc, i) => {
+              const sKey = `${lesson.id}-${i}`;
+              const mastered = Boolean(state.sanityMastered && state.sanityMastered[sKey]);
+              return `
+            <div class="sanity-card ${mastered ? "mastered" : ""}">
+              <div><strong>Q${i + 1}:</strong> ${linkConceptsInHtml(formatRichText(sc.question), usedConceptIds)}</div>
               <div class="btn-row">
                 <button type="button" class="btn btn-secondary" data-sanity-idx="${i}">Reveal Answer</button>
+                <button type="button" class="btn btn-ghost sanity-self-check" data-sanity-mark="${i}">${mastered ? "Mastered ✓ (Undo)" : "Got it ✓"}</button>
               </div>
               <div id="sanity-ans-${i}" class="sanity-answer hidden">
-                <strong>Answer:</strong> ${formatRichText(sc.answer)}
+                <strong>Answer:</strong> ${linkConceptsInHtml(formatRichText(sc.answer), usedConceptIds)}
               </div>
-            </div>`
-            )
+            </div>`;
+            })
             .join("")}
         </div>`
       : "";
 
+    const conceptsStripHtml = usedConceptIds.size
+      ? `
+        <div id="lesson-concepts-strip" class="lesson-concepts-strip">
+          <span class="strip-label">Concept Deep-Dives (click any underlined term or pill):</span>
+          <div class="concept-pill-row">
+            ${Array.from(usedConceptIds)
+              .map((cid) => CONCEPT_BY_ID[cid])
+              .filter(Boolean)
+              .map(
+                (c) =>
+                  `<button type="button" class="concept-pill" data-concept-id="${escapeHtml(c.id)}">${escapeHtml(c.term)}</button>`
+              )
+              .join("")}
+          </div>
+        </div>`
+      : "";
+
+    const lessonQs = getQuestionsForLesson(lesson);
     const goDeeperHtml = (lesson.goDeeper || []).length
       ? `
         <div class="go-deeper-box">
@@ -1373,16 +1816,20 @@
             <span class="badge badge-outline">~${lesson.readMinutes} min read</span>
             <span class="badge badge-outline">${escapeHtml(lesson.lectureRefs)}</span>
           </div>
-          <span class="badge ${isCompleted ? "badge-ok" : "badge-outline"}">${isCompleted ? "Completed" : "In Progress"}</span>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" id="btn-lesson-quiz-top" class="btn btn-secondary btn-xs">Quiz This Lesson (${lessonQs.length} qs) &rarr;</button>
+            <span class="badge ${isCompleted ? "badge-ok" : "badge-outline"}">${isCompleted ? "Completed" : "In Progress"}</span>
+          </div>
         </div>
 
         <h1 class="lesson-title">${escapeHtml(lesson.title)}</h1>
 
         <div class="intuition-box">
           <div class="box-kicker">The Intuition &mdash; Why Does This Exist?</div>
-          ${formatParagraphs(lesson.intuition)}
+          ${intuitionHtml}
         </div>
 
+        ${conceptsStripHtml}
         ${sectionsHtml}
         ${widgetMountHtml}
         ${walkthroughHtml}
@@ -1394,6 +1841,7 @@
         <div class="lesson-nav-footer">
           <button type="button" id="btn-lesson-prev" class="btn btn-secondary" ${!prevLesson ? "disabled" : ""}>&larr; Previous</button>
           <div class="btn-row" style="margin-top:0;">
+            <button type="button" id="btn-lesson-quiz" class="btn btn-secondary">Quiz This Lesson (${lessonQs.length} qs)</button>
             <button type="button" id="btn-lesson-toggle" class="btn btn-ghost">${isCompleted ? "Completed (Undo)" : "Mark Complete"}</button>
             <button type="button" id="btn-lesson-complete-next" class="btn btn-primary">
               ${nextLesson ? "Mark Complete &amp; Next &rarr;" : "Mark Complete"}
@@ -1417,6 +1865,24 @@
         btn.textContent = hidden ? "Reveal Answer" : "Hide Answer";
       });
     });
+
+    readerEl.querySelectorAll("[data-sanity-mark]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = btn.dataset.sanityMark;
+        const sKey = `${lesson.id}-${idx}`;
+        if (!state.sanityMastered) state.sanityMastered = {};
+        state.sanityMastered[sKey] = !state.sanityMastered[sKey];
+        saveState();
+        renderLearnView();
+      });
+    });
+
+    const startLessonQuiz = () => {
+      switchView("practice");
+      startPracticeSession(lessonQs, `${lesson.id}: ${lesson.title}`);
+    };
+    document.getElementById("btn-lesson-quiz").addEventListener("click", startLessonQuiz);
+    document.getElementById("btn-lesson-quiz-top").addEventListener("click", startLessonQuiz);
 
     const modQuizBtn = document.getElementById("btn-lesson-module-quiz");
     if (modQuizBtn) {
@@ -1456,6 +1922,14 @@
   document.getElementById("btn-open-roadmap").addEventListener("click", () => {
     switchView("learn");
   });
+
+  window.TTCS_TEST_HOOKS = {
+    gradeQuestion,
+    normalizeShort,
+    linkConceptsInHtml,
+    getQuestionsForLesson,
+    getQuestionsForConcept
+  };
 
   // ---------------- Boot ----------------
   renderModuleChips();
