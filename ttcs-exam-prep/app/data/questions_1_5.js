@@ -9,16 +9,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Course 1, Slide 9",
     prompt: "According to the course materials, which software component is defined as 'the program that runs continuously on the computer'?",
     options: [
-      "The bootstrap loader",
-      "The kernel of the operating system",
-      "Middleware",
-      "The command-line interpreter"
+      "The operating system kernel",
+      "The firmware bootstrap loader",
+      "User-space middleware services",
+      "The command-line shell interpreter"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "The bootstrap loader (BIOS/UEFI/GRUB) runs only during startup to load the kernel and then hands over control.",
+      "1": "The bootstrap loader (BIOS/UEFI/GRUB) runs only during startup to load the kernel and then hands over control.",
       "2": "Middleware consists of frameworks (databases, graphics, multimedia) layered on top of the OS for application developers.",
-      "3": "The shell is a system/user program started after login, not the continuously resident core."
+      "3": "The shell is a user-space command interpreter started after login, not the continuously resident core."
     },
     explanation: "Course 1, Slide 9 explicitly defines the OS kernel as 'the program that runs continuously on the computer', remaining resident in memory as an interrupt-driven program.",
     revisionTip: "Review Module 1 (OS Definition) and Course 1, Slide 9."
@@ -63,6 +63,7 @@ window.TTCS_QUESTIONS_1_5 = [
       "Runlevel 3",
       "Runlevel 5"
     ],
+    preserveOptionOrder: true,
     correctIndex: 2,
     wrongReasons: {
       "0": "Runlevel 1 is single-user (maintenance/rescue) mode.",
@@ -81,16 +82,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 2, Slide 5",
     prompt: "Why is a bootloader that relies on a hardcoded map of disk sectors for the kernel image fragile compared to GRUB?",
     options: [
-      "Hardcoded sector maps only work on UEFI systems and fail on BIOS.",
-      "If the kernel image moves on disk (after an update or defragmentation), the hardcoded sector map becomes invalid and must be updated.",
-      "Sector maps cannot fit inside the 446-byte MBR bootstrap area.",
-      "GRUB stores the entire Linux kernel inside ROM/EEPROM."
+      "Hardcoded sector maps are supported only by UEFI firmware and fail on legacy BIOS systems",
+      "Sector-map bootloaders cannot fit their configuration table inside a 512-byte MBR sector",
+      "GRUB embeds the entire compressed Linux kernel image directly inside motherboard EEPROM",
+      "Moving or updating the kernel image on disk invalidates the hardcoded sector addresses"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Legacy sector-map loaders like LILO were actually used on BIOS/MBR systems.",
-      "2": "LILO stored a map file pointing to disk sectors; the issue highlighted in Lecture 2 Slide 5 is invalidation upon kernel file movement.",
-      "3": "GRUB loads the kernel from a disk partition using filesystem drivers; the kernel is not stored in ROM."
+      "0": "Legacy sector-map loaders like LILO were designed for BIOS/MBR systems, not UEFI.",
+      "1": "LILO stored its sector map in a separate file on disk; the fragility comes from block-address invalidation when the kernel moves.",
+      "2": "GRUB reads the kernel from a disk partition using minimal filesystem drivers rather than storing it in EEPROM."
     },
     explanation: "At the bootloader stage, full OS filesystem drivers are not yet running. Solution 1 (hardcoded sector map, e.g., LILO) breaks whenever the kernel image changes location on disk. Solution 2 (GRUB) embeds minimal filesystem drivers so it can locate `/boot/vmlinuz` by file path.",
     revisionTip: "Review Module 1 (Boot Loader Strategies) and Lecture 2, Slide 5."
@@ -130,16 +131,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Course 1, Slide 12",
     prompt: "In Course 1's classification of Operating System Services, what distinguishes 'protection' from 'security'?",
     options: [
-      "Protection encrypts files on disk; security manages CPU scheduling.",
-      "Protection controls internal access to system resources by processes/users; security defends against external/invalid access via authentication and I/O device defense.",
-      "Protection is handled in hardware only; security is handled only by antivirus applications.",
-      "They are identical terms for `/etc/shadow` password hashing."
+      "Protection encrypts data blocks on disk, whereas security manages CPU scheduling queues",
+      "Protection is enforced solely by MMU hardware, whereas security is handled by antivirus software",
+      "Protection controls internal resource access; security defends against external invalid access",
+      "Protection and security are synonymous terms describing password hashing inside `/etc/shadow` and PAM"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "CPU scheduling is resource allocation, and disk encryption is not the definition given.",
-      "2": "Both are OS services enforced by the kernel and OS subsystems.",
-      "3": "Course 1 Slide 12 defines them as two distinct aspects."
+      "0": "CPU scheduling belongs to resource allocation, and disk encryption is not how Course 1 defines protection.",
+      "1": "Both protection and security are OS services enforced by the kernel and system authentication subsystems.",
+      "3": "Course 1, Slide 12 defines protection and security as two distinct operating system services."
     },
     explanation: "Course 1, Slide 12 specifies: 'protection involves ensuring that all access to system resources is controlled' (concurrent processes do not interfere), while 'system security against external users requires user authentication and extends to protecting external I/O devices from invalid access attempts'.",
     revisionTip: "Review Module 1 (OS Services) and Course 1, Slide 12."
@@ -153,16 +154,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 2, Slide 4",
     prompt: "Inspecting the `parted` output on Lecture 2 Slide 4 (`msdos` partition table on `/dev/sda`), partition 4 is `extended` (211GB–481GB) and contains partitions 6 (`ext4`) and 5 (`linux-swap`). Why are partitions 5 and 6 labeled `logical` rather than `primary`?",
     options: [
-      "MBR (`msdos`) partition tables support at most 4 primary partition entries, so an extended partition acts as a container for logical partitions 5+.",
-      "Linux `ext4` and `swap` filesystems cannot reside on primary partitions.",
-      "GPT requires all Linux partitions to be logical.",
-      "Logical partitions bypass the disk controller and use programmed I/O."
+      "Linux `ext4` and `linux-swap` filesystems are restricted from residing on primary partitions",
+      "MBR tables allow at most four primary entries, so an extended partition holds logical ones",
+      "GPT partition tables classify every Linux data or swap partition beyond 128 GB as logical",
+      "Logical partitions bypass the disk controller DMA engine and use programmed I/O transfers"
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "`ext4` and `swap` work fine on primary partitions; the limit comes from the MBR table format.",
-      "2": "The output explicitly says `Partition Table: msdos` (MBR), not GPT.",
-      "3": "Partition types are logical disk subdivisions, unrelated to DMA vs programmed I/O."
+      "0": "`ext4` and `swap` work normally on primary partitions; the four-entry limit comes from the MBR table format.",
+      "2": "The `parted` output explicitly shows `Partition Table: msdos` (MBR), not GPT.",
+      "3": "Partition types define logical disk subdivisions and are unrelated to DMA versus programmed I/O."
     },
     explanation: "Legacy MBR (`msdos`) tables in sector 0 have room for only 4 primary partition records (numbered 1–4). To create more than 4 partitions (like `sda5` and `sda6`), one primary slot (here #4) is designated `extended` and subdivided into `logical` partitions.",
     revisionTip: "Review Module 1 (MBR vs GPT) and Lecture 2, Slide 4."
@@ -202,16 +203,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 2, Slide 3",
     prompt: "Which statement accurately describes the two-step boot process on ROM/BIOS systems?",
     options: [
-      "The kernel loads BIOS from `/boot/vmlinuz`, which then starts GRUB.",
-      "ROM/EEPROM code runs a small boot block at a fixed address, which loads a larger bootstrap loader from disk (e.g., GRUB), which in turn loads the kernel.",
-      "`/sbin/init` loads the MBR before the CPU resets.",
-      "`getty` loads `/etc/shadow` before the kernel initializes hardware."
+      "The Linux kernel loads BIOS firmware from `/boot/vmlinuz`, which then initializes GRUB",
+      "`/sbin/init` reads the MBR partition table from disk before the CPU hardware reset finishes",
+      "The `getty` daemon verifies `/etc/shadow` credentials before the kernel probes disk hardware",
+      "ROM firmware loads a disk boot block, which loads a larger bootloader that starts the kernel"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "BIOS is firmware in ROM/EEPROM and runs before the kernel exists in memory.",
-      "2": "`init` is started by the kernel after booting, not before CPU reset.",
-      "3": "`getty` runs in user space well after kernel boot."
+      "0": "BIOS resides in ROM/EEPROM firmware and executes before the kernel is loaded into memory.",
+      "1": "`/sbin/init` is started by the kernel in user space after booting completes, not before CPU reset.",
+      "2": "`getty` runs in user space only after the kernel and `init` have initialized the system."
     },
     explanation: "Lecture 2, Slide 3 explains that execution starts at a fixed ROM address; in a two-step boot, ROM firmware loads a disk boot block / bootstrap loader (like GRUB), which locates, loads, and starts the OS kernel.",
     revisionTip: "Review Module 1 (Booting the System) and Lecture 2, Slide 3."
@@ -227,14 +228,14 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 12–13",
     prompt: "In `ls -l` output, what are the first-character type markers for a named pipe (FIFO) and a symbolic link, respectively?",
     options: [
-      "`f` and `s`",
       "`p` and `l`",
+      "`f` and `s`",
       "`d` and `c`",
       "`b` and `p`"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`f` is not an `ls -l` type (regular files use `-`); `s` stands for socket.",
+      "1": "`f` is not an `ls -l` type (regular files use `-`); `s` stands for socket.",
       "2": "`d` is directory and `c` is character device.",
       "3": "`b` is block device and `p` is FIFO."
     },
@@ -313,16 +314,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 14",
     prompt: "Why is `/usr/bin/passwd` configured with the `set-UID` flag and owned by `root`?",
     options: [
-      "So regular users can change their own password by temporarily gaining effective `UID=0` (`root`) to write to `/etc/shadow`.",
-      "So `root` can read users' unencrypted passwords in `/etc/passwd`.",
-      "So the `passwd` command bypasses `umask` when creating files.",
-      "So `passwd` creates a hard link to `/etc/shadow` in the user's home directory."
+      "So `root` can inspect users' plaintext password entries inside `/etc/passwd`",
+      "So the `passwd` binary ignores the caller's `umask` when rewriting files",
+      "So regular users gain temporary effective UID 0 to update `/etc/shadow`",
+      "So `passwd` can create a hard link to `/etc/shadow` inside the user's `$HOME`"
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "Passwords are stored encrypted in `/etc/shadow`, and `root` already has privileges without SUID.",
-      "2": "`set-UID` affects effective user identity, not `umask`.",
-      "3": "Normal users cannot link `/etc/shadow` into home directories."
+      "0": "Passwords are stored hashed in `/etc/shadow`, and `root` already has full privileges without `set-UID`.",
+      "1": "`set-UID` changes the process's effective user ID, not its `umask`.",
+      "3": "Regular users cannot hard-link `/etc/shadow` into home directories, and `passwd` edits `/etc/shadow` directly."
     },
     explanation: "Lecture 3, Slide 14 explains that while a `set-UID` executable runs, the process's effective UID becomes the file owner's UID (`root`). Thus `/usr/bin/passwd` can safely update `/etc/shadow` on behalf of a regular user.",
     revisionTip: "Review Module 2 (Set-UID / Set-GID) and Lecture 3, Slide 14."
@@ -348,16 +349,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 2, Slide 17",
     prompt: "In the root directory `/`, what do `./` and `../` refer to?",
     options: [
-      "`./` is `/` and `../` is undefined (raises an error).",
-      "`./` is `/root` and `../` is `/`.",
       "Both `./` and `../` refer to `/`.",
-      "`./` is the user's home directory and `../` is `/etc`."
+      "`./` is `/` and `../` raises an error.",
+      "`./` is `/root` and `../` refers to `/`.",
+      "`./` is `$HOME` and `../` refers to `/etc`."
     ],
-    correctIndex: 2,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`..` in `/` does not raise an error; it points to `/` itself.",
-      "1": "`/root` is the superuser's home directory, distinct from `/`.",
-      "3": "Relative `.` and `..` depend on the current directory, which here is `/`."
+      "1": "`..` in `/` does not raise an error; it resolves to `/` itself.",
+      "2": "`/root` is the superuser's home directory, distinct from the root directory `/`.",
+      "3": "Relative `.` and `..` depend on the working directory, which here is `/`."
     },
     explanation: "Lecture 2, Slide 17 explicitly notes: 'in the case of the root directory `./` and `../` represent the same directory, namely `/`.'",
     revisionTip: "Review Module 2 (Directory Hierarchy) and Lecture 2, Slide 17."
@@ -385,16 +386,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 17",
     prompt: "User `ana` owns neither `box/secret.txt` (mode `0444`, owned by `root`) nor `box/` (mode `0777` or `rwx` for `ana`). Which permissions are strictly required for `ana` to delete `box/secret.txt` with `rm box/secret.txt`?",
     options: [
-      "Write (`w`) permission on `secret.txt` only",
-      "Read (`r`) and write (`w`) permissions on `secret.txt`",
-      "Write (`w`) and execute/search (`x`) permissions on the parent directory `box/`",
+      "Write (`w`) permission on `secret.txt` and read (`r`) on `box/`",
+      "Write (`w`) and execute (`x`) permissions on the directory `box/`",
+      "Read (`r`) and write (`w`) permissions on the file `secret.txt`",
       "Execute (`x`) permission on `secret.txt` and `set-UID` on `rm`"
     ],
-    correctIndex: 2,
+    correctIndex: 1,
     wrongReasons: {
-      "0": "Removing a directory entry modifies the directory, not the file's data.",
-      "1": "Even if `secret.txt` is `0444` (read-only), `rm` can remove it if the parent directory permits modification.",
-      "3": "File execute permission has nothing to do with unlinking a file."
+      "0": "Removing a directory entry modifies `box/`, not `secret.txt`; read permission on `box/` is not required to unlink a known filename.",
+      "2": "Even when `secret.txt` is `0444` (read-only), `rm` can unlink it if the parent directory grants `w` and `x`.",
+      "3": "File execute permission and `set-UID` on `rm` have nothing to do with unlinking a directory entry."
     },
     explanation: "Lecture 3, Slide 17 explicitly states: 'deletion requires two permissions: permission to write in the directory, permission to search the directory (execute bit `x` set on the directory from which the file is deleted)'.",
     revisionTip: "Review Module 2 (Deleting Files) and Lecture 3, Slide 17."
@@ -408,16 +409,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 2, Slide 15 vs Lecture 9, Slide 11",
     prompt: "Two hard links `/dir1/a` and `/dir2/b` refer to the same file. If `chown` changes the owner of `/dir1/a`, why does `/dir2/b`'s owner change simultaneously?",
     options: [
-      "Because `chown` recursively scans all directories and edits every directory entry.",
-      "Because ownership `(UID, GID)` and permissions are stored inside the shared **inode** (Lecture 9 S11), not duplicated inside directory entries.",
-      "Because `/dir2/b` is automatically converted into a symbolic link.",
-      "Because `chown` modifies `/etc/passwd`."
+      "Because `chown` recursively scans all mounted filesystems to update every matching entry",
+      "Because `/dir2/b` is automatically converted by the kernel into a symbolic link to `/dir1/a`",
+      "Because `chown` updates the owner mapping table stored inside `/etc/passwd` and `/etc/group`",
+      "Because ownership `(UID, GID)` is stored inside the shared inode, not in directory entries"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Directory entries only map filenames to inode numbers; there is no scan of all directories.",
-      "2": "Hard links remain hard links to the same inode.",
-      "3": "`/etc/passwd` defines user accounts, not per-file ownership."
+      "0": "Directory entries only map filenames to inode numbers; `chown` does not scan other directories.",
+      "1": "Hard links remain independent directory entries pointing to the same inode; they are not converted into symlinks.",
+      "2": "`/etc/passwd` and `/etc/group` define system accounts, not per-file ownership metadata."
     },
     explanation: "Although Lecture 2 Slide 15 loosely says directory entries contain `(UID, GID)`, Lecture 9 Slide 11 clarifies the true kernel architecture: metadata (owner, permissions, size, timestamps, block pointers) resides in the **inode** shared by all hard links.",
     revisionTip: "Review Module 2 (Inodes & Erratum E-02) and Lecture 9, Slide 11."
@@ -445,16 +446,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 4–5; Lecture 5, Slide 6–7",
     prompt: "If you run `MYVAR=42` in Bash without `export` and then launch a child `bash` subshell, what does `echo $MYVAR` print inside the child shell?",
     options: [
-      "`42`",
-      "An empty line (nothing)",
-      "`MYVAR`",
+      "An empty line",
+      "The value `42`",
+      "The text `MYVAR`",
       "A syntax error"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Only exported environment variables (`export MYVAR`) are inherited by child processes.",
-      "2": "`$MYVAR` expands the variable value, not its name.",
-      "3": "Expanding an unset variable in Bash silently yields an empty string."
+      "1": "Only exported environment variables (`export MYVAR`) are inherited by child processes.",
+      "2": "`$MYVAR` expands the variable's value rather than printing its literal name.",
+      "3": "Expanding an unset variable in Bash silently produces an empty string."
     },
     explanation: "Lecture 5, Slide 7 demonstrates this exact test: a local variable `V=2` is invisible inside a child `bash` process unless promoted with `export V`.",
     revisionTip: "Review Module 3 (Local vs Environment Variables) and Lecture 5, Slide 7."
@@ -496,14 +497,14 @@ window.TTCS_QUESTIONS_1_5 = [
     options: [
       "`-i`",
       "`-n`",
-      "`-v`",
-      "`-w`"
+      "`-w`",
+      "`-v`"
     ],
-    correctIndex: 2,
+    correctIndex: 3,
     wrongReasons: {
       "0": "`-i` enables case-insensitive matching.",
       "1": "`-n` prefixes each matched line with its line number.",
-      "3": "`-w` matches whole words only."
+      "2": "`-w` matches whole words only."
     },
     explanation: "Lecture 4, Slide 5 lists `-v`: inverts the sense of matching (displays non-matching lines).",
     revisionTip: "Review Module 3 (grep Options) and Lecture 4, Slide 5."
@@ -518,14 +519,14 @@ window.TTCS_QUESTIONS_1_5 = [
     prompt: "Which Bash configuration file is executed every time a new interactive non-login terminal is opened, and can be re-applied on demand with `. ~/.bashrc`?",
     options: [
       "`/etc/profile`",
-      "`~/.bash_login`",
       "`~/.bashrc`",
+      "`~/.bash_login`",
       "`~/.bash_logout`"
     ],
-    correctIndex: 2,
+    correctIndex: 1,
     wrongReasons: {
       "0": "`/etc/profile` is the system-wide startup file read only at login.",
-      "1": "`~/.bash_login` (like `~/.profile` and `~/.bash_profile`) is read only at login.",
+      "2": "`~/.bash_login` (like `~/.profile` and `~/.bash_profile`) is read only at login.",
       "3": "`~/.bash_logout` runs when exiting a login shell."
     },
     explanation: "Lecture 3, Slide 6 distinguishes login files (`/etc/profile`, `~/.profile`, `~/.bash_profile`, `~/.bash_login`) from the per-terminal rc file `~/.bashrc`, reloaded via `source ~/.bashrc` or `. ~/.bashrc`.",
@@ -554,16 +555,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 10",
     prompt: "What happens when you execute `$ exec firefox` inside an interactive Bash shell?",
     options: [
-      "Bash forks a background child process for Firefox and immediately shows the `$` prompt again.",
-      "Bash replaces its own process memory image with the `firefox` process (no new shell prompt returns when Firefox closes).",
-      "Bash adds `firefox` to `~/.bash_history` without executing it.",
-      "Bash elevates `firefox` to `UID=0`."
+      "Bash forks a background child process for Firefox and immediately shows the `$` prompt",
+      "Bash records `firefox` in `~/.bash_history` as an alias without launching it",
+      "Bash replaces its own process image with `firefox`, so no prompt returns afterward",
+      "Bash elevates `firefox` to effective `UID=0` while keeping the parent shell open"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "Forking to background is `firefox &`, not `exec firefox`.",
-      "2": "`exec` executes the target command in place.",
-      "3": "`exec` does not change user privileges."
+      "0": "Forking a command into the background uses `firefox &`, not `exec firefox`.",
+      "1": "`exec` executes the specified program in place rather than defining an alias.",
+      "3": "`exec` replaces the current process image without changing user privileges."
     },
     explanation: "Lecture 3, Slide 10 explicitly states: `exec <cmd>` 'replaces the bash image with the image of the new process'.",
     revisionTip: "Review Module 3 (Internal Commands) and Lecture 3, Slide 10."
@@ -589,16 +590,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 4, Slide 4–5",
     prompt: "Suppose your current directory contains `main.c` and `notes.txt`. Why is `grep *.c notes.txt` wrong if you want to search `notes.txt` for lines ending in `.c`?",
     options: [
-      "The shell expands the unquoted glob `*.c` to `main.c` BEFORE `grep` runs, so `grep` searches `notes.txt` for the literal regex `main.c` (where `.` matches any character!).",
-      "`grep` only accepts filenames, not patterns.",
-      "`*` in `grep` matches any string of characters just like in `ls *.c`.",
-      "Because `grep` requires `-r` whenever `*` is used."
+      "`grep` expects only file paths as arguments and reads search patterns from standard input",
+      "Unquoted `*` in `grep` matches any substring of characters just like shell globbing does",
+      "`grep` rejects any pattern containing `*` unless recursive search `-r` is also supplied",
+      "The shell expands `*.c` to `main.c` first, so `grep` searches for regex `main.c`"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`grep` takes a regex pattern as its first non-option argument.",
-      "2": "In regex, `*` quantifies the *preceding atom* (0 or more times), unlike shell glob `*` (any string).",
-      "3": "`-r` is only for recursive directory traversal."
+      "0": "`grep` takes a regular expression pattern as its first non-option argument.",
+      "1": "In regex, `*` repeats the preceding atom zero or more times, and `.` matches any single character—unlike shell globbing.",
+      "2": "`-r` enables recursive directory traversal and has nothing to do with `*` in patterns."
     },
     explanation: "Two bugs collide here (Erratum E-05): (1) unquoted `*.c` is glob-expanded by the shell to `main.c`; (2) in regex, `*` repeats the preceding atom and `.` matches any char. To match lines ending in `.c`, quote a regex: `grep '\\.c$' notes.txt`.",
     revisionTip: "Review Module 3 (Globbing vs Regex) and Lecture 4, Slides 4–5."
@@ -630,16 +631,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 7; Lecture 5, Slide 11–12",
     prompt: "Assuming left-to-right shell evaluation of `cmd1 && cmd2 || cmd3`, what happens if `cmd1` succeeds (`$? = 0`) and `cmd2` fails (`$? = 1`)?",
     options: [
-      "Only `cmd1` and `cmd2` execute; `cmd3` is skipped.",
       "`cmd1`, `cmd2`, and `cmd3` all execute.",
+      "Only `cmd1` and `cmd2` execute; `cmd3` is skipped.",
       "`cmd1` executes, `cmd2` is skipped, and `cmd3` executes.",
       "The shell aborts after `cmd2` without setting `$?`."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Because `&&` and `||` have equal precedence and associate left-to-right, `(cmd1 && cmd2)` evaluates to failure (`1`), so `|| cmd3` DOES run!",
+      "1": "Because `&&` and `||` have equal precedence and associate left-to-right, `(cmd1 && cmd2)` evaluates to failure (`1`), so `|| cmd3` DOES run.",
       "2": "`cmd1` succeeded, so `cmd2` is NOT skipped.",
-      "3": "The shell sets `$?` and continues evaluating `|| cmd3`."
+      "3": "The shell updates `$?` to `1` and continues evaluating `|| cmd3`."
     },
     explanation: "In Bash, `&&` and `||` have equal precedence and are left-associative: `(cmd1 && cmd2) || cmd3`. Since `cmd1` returns `0`, `cmd2` runs and returns `1`. The left-hand side of `||` is now non-zero (`1`), so `cmd3` executes!",
     revisionTip: "Review Module 3 (Command Lists) and Lecture 5, Slides 11–12."
@@ -668,15 +669,15 @@ window.TTCS_QUESTIONS_1_5 = [
     prompt: "If two users run the exact same `/usr/bin/vim` executable at the same time, how does the OS represent them?",
     options: [
       "As a single shared process with one PID",
-      "As two distinct processes with different PIDs",
-      "As a single process executing instructions in parallel inside itself",
-      "As kernel threads sharing the same stack"
+      "As two kernel threads sharing the same stack",
+      "As two distinct processes with separate PIDs",
+      "As one process running parallel instruction streams"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "Each running instance of a program is an independent process with its own PID.",
-      "2": "Lecture 4 Slide 7 emphasizes that execution within a single process is sequential.",
-      "3": "Separate program executions have separate virtual address spaces and stacks."
+      "1": "Separate program executions have separate virtual address spaces and stacks.",
+      "3": "Lecture 4, Slide 7 emphasizes that execution within a single process is sequential."
     },
     explanation: "Lecture 4, Slide 7 explicitly notes: 'several running instances of the same program are different processes, with different PIDs'.",
     revisionTip: "Review Module 4 (Processes) and Lecture 4, Slide 7."
@@ -717,15 +718,15 @@ window.TTCS_QUESTIONS_1_5 = [
     prompt: "In IPC message passing, what is a **rendez-vous**?",
     options: [
       "Both `send` and `receive` are non-blocking (asynchronous).",
-      "Both `send` and `receive` are blocking (synchronous).",
       "`send` is non-blocking and `receive` returns `null` if empty.",
-      "Two processes communicate using `Ctrl-C` signals."
+      "Two processes synchronize via kernel-delivered `SIGINT` signals.",
+      "Both `send` and `receive` are blocking (synchronous)."
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "Non-blocking mode is asynchronous, not a rendez-vous.",
-      "2": "That describes pure non-blocking asynchronous communication.",
-      "3": "`Ctrl-C` sends `SIGINT`, not message-passing rendez-vous."
+      "1": "That describes pure non-blocking asynchronous communication.",
+      "2": "`SIGINT` is a process signal, not message-passing rendez-vous."
     },
     explanation: "Lecture 4, Slide 13 explicitly defines: 'if `send` and `receive` are both blocking, we have a **rendez-vous**.'",
     revisionTip: "Review Module 4 (IPC Synchronization) and Lecture 4, Slide 13."
@@ -739,16 +740,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 4, Slide 8",
     prompt: "In the C memory layout diagram (Lecture 4, Slide 8), where are global `int x;` (uninitialized), global `int y = 15;` (initialized), and `malloc(sizeof(int)*5)` stored, respectively?",
     options: [
-      "stack, heap, text",
       "uninitialized data, initialized data, heap",
       "initialized data, uninitialized data, stack",
-      "heap, uninitialized data, stack"
+      "stack, initialized data, uninitialized data",
+      "heap, uninitialized data, initialized data"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Global variables do not live on the stack or in read-only text.",
-      "2": "`x` has no initializer (uninitialized data/BSS) and `y = 15` is initialized; `malloc` allocates on the heap.",
-      "3": "Dynamic `malloc` memory is on the heap, not stack."
+      "1": "`x` has no initializer (uninitialized data/BSS) and `y = 15` is initialized; `malloc` allocates on the heap.",
+      "2": "Global variables do not reside on the stack, and `malloc` allocates on the heap rather than BSS.",
+      "3": "Dynamic `malloc` memory lives on the heap, while globals live in the data/BSS segments."
     },
     explanation: "Lecture 4, Slide 8 arrows map: `int x;` (global, uninitialized) -> `uninitialized data` (BSS); `int y = 15;` (global, initialized) -> `initialized data`; `malloc(...)` -> `heap` (which grows upward toward the program break).",
     revisionTip: "Review Module 4 (C Memory Layout) and Lecture 4, Slide 8."
@@ -792,14 +793,14 @@ window.TTCS_QUESTIONS_1_5 = [
     prompt: "Running `$ kill 4899` without specifying a signal flag sends which signal to PID 4899?",
     options: [
       "`SIGKILL` (`-9`)",
-      "`SIGINT` (`-2`)",
       "`SIGTERM` (`-15`)",
+      "`SIGINT` (`-2`)",
       "`SIGTSTP` (`-20`)"
     ],
-    correctIndex: 2,
+    correctIndex: 1,
     wrongReasons: {
       "0": "`SIGKILL` (`-9`) must be explicitly specified; it is NOT the default.",
-      "1": "`SIGINT` (`-2`) is sent by `Ctrl-C`, not plain `kill <pid>`.",
+      "2": "`SIGINT` (`-2`) is sent by `Ctrl-C`, not plain `kill <pid>`.",
       "3": "`SIGTSTP` (`-20`) is sent by `Ctrl-Z`."
     },
     explanation: "Lecture 4, Slide 17 shows: `$ kill -TERM 4899 # <=> kill 4899 or kill -15 4899`. The default signal of `kill` is `SIGTERM` (15).",
@@ -814,16 +815,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 4, Slide 8",
     prompt: "In `int main() { int *values = malloc(sizeof(int)*5); }`, where does the pointer variable `values` itself reside, and where do the 5 allocated integers reside?",
     options: [
-      "Both `values` and the 5 integers reside on the heap.",
-      "`values` resides on the **stack**, while the 5 allocated integers reside on the **heap**.",
-      "`values` resides in `initialized data`, while the 5 integers reside on the stack.",
-      "Both reside in `text`."
+      "Both `values` and the 5 integers reside on the dynamic heap.",
+      "`values` resides in `initialized data`, and the integers on the stack.",
+      "`values` is on the **stack**, and the 5 integers on the **heap**.",
+      "Both `values` and the 5 integers reside in the `text` segment."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "`values` is a local automatic variable inside `main`, so it lives in `main`'s stack frame.",
-      "2": "Only global/static variables live in the initialized/uninitialized data segments.",
-      "3": "`text` holds read-only machine code, not runtime variables."
+      "1": "Only global or `static` variables reside in the initialized/uninitialized data segments.",
+      "3": "`text` holds read-only machine instructions, not runtime variables or dynamically allocated arrays."
     },
     explanation: "Look carefully at the arrows on Lecture 4, Slide 8: `int *values;` inside `main` points to the **stack**, whereas the `malloc(...)` allocation points to the **heap**.",
     revisionTip: "Review Module 4 (C Memory Layout) and Lecture 4, Slide 8."
@@ -855,16 +856,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 3, Slide 12 vs Lecture 4, Slide 14",
     prompt: "How should two unrelated processes safely exchange messages in BOTH directions using named pipes (FIFOs)?",
     options: [
-      "Create two separate FIFOs (`fifo_a_to_b` and `fifo_b_to_a`), one for each direction.",
-      "Create one FIFO and have both processes read and write to it simultaneously.",
-      "Use an anonymous pipe `|` between two independent terminals.",
-      "Redirect `stderr` into `/dev/null`."
+      "Open one FIFO read-write and let both processes read and write simultaneously.",
+      "Create two separate FIFOs (`fifo_ab` and `fifo_ba`), one for each direction.",
+      "Connect the two independent terminals using an anonymous shell pipeline `|`.",
+      "Redirect both processes' `stderr` streams through `/dev/null` in the shell."
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "Opening a single FIFO read-write causes a process to risk reading its own writes (Erratum E-04).",
-      "2": "Anonymous pipes `|` only connect related processes in one pipeline.",
-      "3": "`/dev/null` discards data."
+      "0": "Opening a single FIFO read-write risks having a process read back its own writes (Erratum E-04).",
+      "2": "Anonymous pipes `|` only connect related processes sharing a common ancestor.",
+      "3": "`/dev/null` discards all written data rather than passing messages between processes."
     },
     explanation: "While Lecture 3 Slide 12 loosely calls FIFOs bidirectional, standard FIFO IPC (Lecture 4 Slide 14) is unidirectional. Reliable two-way IPC between unrelated processes uses **two FIFOs** (one per direction) or a Unix/TCP socket.",
     revisionTip: "Review Module 4 (Erratum E-04) and Lecture 4, Slide 14."
@@ -892,16 +893,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 5, Slide 14",
     prompt: "Which first-line interpreter directive is recommended in Lecture 5 Slide 14 for finding `python` or `ruby` portably via `$PATH` across different Unix systems?",
     options: [
-      "`# /usr/bin/ruby`",
+      "`# /usr/bin/env ruby`",
       "`#!/usr/bin/env ruby`",
-      "`$ ruby`",
-      "`source ruby`"
+      "`$ /usr/bin/env ruby`",
+      "`source /usr/bin/ruby`"
     ],
     correctIndex: 1,
     wrongReasons: {
-      "0": "Missing `!` makes `#` a plain comment, not an interpreter directive.",
-      "2": "`$` is a prompt/variable prefix, not a shebang.",
-      "3": "`source` executes shell commands in the current shell."
+      "0": "Missing `!` makes `#` a plain comment, not an interpreter shebang directive.",
+      "2": "`$` is a prompt or variable prefix, not a kernel shebang directive.",
+      "3": "`source` executes shell commands inside the current shell rather than invoking Ruby."
     },
     explanation: "Lecture 5, Slide 14 teaches `#!/usr/bin/env ruby` and `#!/usr/bin/env perl` to locate interpreters installed in non-fixed `$PATH` directories.",
     revisionTip: "Review Module 5 (Interpreter Directives) and Lecture 5, Slide 14."
@@ -942,14 +943,14 @@ window.TTCS_QUESTIONS_1_5 = [
     prompt: "With `x=5`, what does `echo '$x' \"$x\"` print?",
     options: [
       "`5 5`",
-      "`$x 5`",
       "`5 $x`",
+      "`$x 5`",
       "`$x $x`"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "Single quotes suppress variable expansion.",
-      "2": "Double quotes DO expand `$x` to `5`, while single quotes keep `$x` literal.",
+      "1": "Double quotes DO expand `$x` to `5`, while single quotes keep `$x` literal.",
       "3": "Double quotes expand `$x`."
     },
     explanation: "Lecture 5, Slide 9: single quotes `'...'` preserve literal values (no expansion), whereas double quotes `\"...\"` interpret `$`, `` ` ``, and `\\`.",
@@ -978,15 +979,15 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 5, Slide 23–25",
     prompt: "In POSIX `[ ... ]` (`test`), which expression checks whether path `$p` is a regular file AND integer `$n` is strictly less than 10?",
     options: [
-      "`[ -f \"$p\" -a \"$n\" -lt 10 ]`",
       "`[ -e \"$p\" -o \"$n\" < 10 ]`",
+      "`[ -f \"$p\" -a \"$n\" -lt 10 ]`",
       "`[ -d \"$p\" -a \"$n\" -le 10 ]`",
       "`[-f \"$p\" -a \"$n\" -lt 10]`"
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "`-e` checks any existence (including directory), `-o` is OR (not AND), and `<` is not a POSIX `[` integer comparison (it redirects stdin!).",
-      "2": "`-d` checks for a directory, and `-le` is `<=` instead of `<`.",
+      "0": "`-e` checks any existence (including directories), `-o` is OR, and `<` redirects stdin instead of comparing integers.",
+      "2": "`-d` checks for a directory, and `-le` tests `<=` instead of strict `<`.",
       "3": "Missing spaces after `[` and before `]` causes a syntax error (`[-f` command not found)."
     },
     explanation: "Lecture 5, Slides 22–25: `[` requires spaces around brackets, `-f` checks regular file, `-a` is logical AND, and `-lt` is integer `<`.",
@@ -1013,16 +1014,16 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 5, Slide 38",
     prompt: "How is a shell function library file (`renamelib.sh`) structured and loaded by another script according to Lecture 5 Slide 38?",
     options: [
-      "It starts with `#!/bin/sh` and is invoked via `./renamelib.sh`.",
-      "It does NOT start with `#!` and is loaded into the current shell via `source ./renamelib.sh` or `. ./renamelib.sh`.",
-      "It must be compiled into `.so` with `gcc -shared`.",
-      "It is placed in `/etc/init.d` and run with `exec`."
+      "It begins with `#!/bin/sh` and is executed directly as `./renamelib.sh`",
+      "It must be compiled into a `.so` shared library using `gcc -shared`",
+      "It is placed in `/etc/init.d` and invoked with the `exec` built-in",
+      "It omits `#!` and is loaded into the caller via `. ./renamelib.sh`"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Running `./renamelib.sh` spawns a subshell whose functions/variables vanish when it exits.",
-      "2": "Shell scripts are interpreted, not compiled to `.so` shared libraries.",
-      "3": "`/etc/init.d` is for System V service scripts, and `exec` replaces the calling shell."
+      "0": "Running `./renamelib.sh` spawns a subshell whose functions and variables vanish when it exits.",
+      "1": "Shell scripts are interpreted source files, not compiled into `.so` shared libraries.",
+      "2": "`/etc/init.d` holds System V service scripts, and `exec` replaces the calling shell."
     },
     explanation: "Lecture 5, Slide 38 highlights: a function library is a collection of functions in a file that DOES NOT begin with `#!`, loaded into the caller's shell context using `source` (or `.`).",
     revisionTip: "Review Module 5 (Function Libraries) and Lecture 5, Slide 38."
@@ -1050,15 +1051,15 @@ window.TTCS_QUESTIONS_1_5 = [
     lectureRef: "Lecture 5, Slide 16",
     prompt: "Inside a shell script called with 12 arguments (`arg1`..`arg12`), what does `echo $10` print, and what does `$!` hold?",
     options: [
-      "`$10` prints `arg10`; `$!` holds the PID of the last suspended (`Ctrl-Z`) job.",
-      "`$10` prints `arg1` followed by `0` (must write `${10}` for 2+ digits); `$!` holds the PID of the last background (`&`) process.",
-      "`$10` throws a syntax error; `$!` holds the exit code of the previous command.",
-      "`$10` prints `arg10`; `$!` holds the PID of the current shell."
+      "`$10` prints `arg1` then `0`; `$!` holds the last background (`&`) PID",
+      "`$10` prints `arg10`; `$!` holds the last suspended (`Ctrl-Z`) job PID",
+      "`$10` raises a syntax error; `$!` holds the previous command's exit code",
+      "`$10` prints `arg10`; `$!` holds the current shell process's own PID"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Without braces, `$10` is parsed as `${1}0`; also `$!` is last background PID, not suspended (Erratum E-07).",
-      "2": "`$10` does not error; `$?` holds the exit code.",
+      "1": "Without braces, `$10` is parsed as `${1}0`; also `$!` is the last background PID, not suspended (Erratum E-07).",
+      "2": "`$10` does not error; `$?` holds the previous exit code.",
       "3": "`$$` holds the current shell's PID, not `$!`."
     },
     explanation: "Despite the slide typo ('more than two digits' / 'last suspended'), shell syntax parses `$10` as `$1` + `'0'`, so braces `${10}` are needed for **2+ digits**, and `$!` is the PID of the last background command (`&`).",

@@ -22,6 +22,7 @@
       <button class="nav-btn" data-view="mock">Mock Exams</button>
       <button class="nav-btn" data-view="checklist">Syllabus Checklist</button>
       <button class="nav-btn" data-view="errata">Errata &amp; Traps</button>
+      <button id="btn-ai-settings" class="btn btn-secondary btn-xs" type="button" title="Configure Offline Rubric or Optional AI Answer Evaluator">Evaluator: Offline Rubric</button>
     </nav>
   </header>
 
@@ -61,8 +62,13 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Questions Attempted</div>
-          <div id="kpi-attempted" class="kpi-value">0 / 207</div>
+          <div id="kpi-attempted" class="kpi-value">0 / 423</div>
           <div id="kpi-accuracy" class="kpi-sub">Overall Accuracy: --%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Recall Mastery</div>
+          <div id="kpi-recall" class="kpi-value">0 / 48</div>
+          <div id="kpi-recall-sub" class="kpi-sub">Written recall &amp; code trace</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Syllabus Checklist</div>
@@ -98,7 +104,10 @@
         <div class="card">
           <div class="card-header">
             <h2>Weakness Radar</h2>
-            <button id="btn-adaptive-drill" class="btn btn-primary">Start Adaptive Weakness Drill</button>
+            <div class="btn-row" style="margin-top:0;">
+              <button id="btn-start-recall-dash" class="btn btn-secondary">Active Recall Studio</button>
+              <button id="btn-adaptive-drill" class="btn btn-primary">Start Adaptive Weakness Drill</button>
+            </div>
           </div>
           <p class="muted">Concepts ranked by mistakes, low accuracy, and overdue spaced repetition.</p>
           <div id="weakness-list" class="weakness-list"></div>
@@ -131,7 +140,8 @@
             <span id="learn-overall-badge" class="badge">0 / 48</span>
           </div>
           <p class="muted" style="margin-top:0;">Work step-by-step from M1 to M12 (M11–M12 are Bonus Exam Labs), or jump to any module.</p>
-          <button type="button" id="btn-open-glossary" class="btn btn-secondary" style="width:100%;margin-bottom:10px;">Concept Encyclopedia &rarr;</button>
+          <button type="button" id="btn-open-glossary" class="btn btn-secondary" style="width:100%;margin-bottom:8px;">Concept Encyclopedia &rarr;</button>
+          <button type="button" id="btn-open-videos" class="btn btn-secondary" style="width:100%;margin-bottom:10px;">Curated Video Library (14) &rarr;</button>
           <div id="roadmap-list" class="roadmap-list"></div>
         </aside>
 
@@ -142,6 +152,25 @@
     <!-- TOPIC PRACTICE VIEW -->
     <section id="view-practice" class="view">
       <div id="practice-setup" class="card">
+        <div class="quick-mode-grid" aria-label="Quick Practice Modes">
+          <button type="button" class="quick-mode-card" data-quick-mode="recall">
+            <span class="quick-mode-title">Active Recall Studio</span>
+            <span class="quick-mode-desc">Write explanations, commands &amp; traces with zero multiple-choice hints.</span>
+          </button>
+          <button type="button" class="quick-mode-card" data-quick-mode="mixed">
+            <span class="quick-mode-title">Mixed Practice + Variations</span>
+            <span class="quick-mode-desc">Blends balanced MCQs, active recall, and randomized dynamic scenarios.</span>
+          </button>
+          <button type="button" class="quick-mode-card" data-quick-mode="recall-first">
+            <span class="quick-mode-title">Recall-First MCQ Drill</span>
+            <span class="quick-mode-desc">Formulate your own answer before unlocking A/B/C/D options.</span>
+          </button>
+          <button type="button" class="quick-mode-card" data-quick-mode="adaptive">
+            <span class="quick-mode-title">Adaptive Weakness Drill</span>
+            <span class="quick-mode-desc">Prioritizes missed concepts, partial scores, and overdue reviews.</span>
+          </button>
+        </div>
+
         <div class="card-header">
           <h2>Configure Topic Practice / Interleaved Drill</h2>
           <div class="btn-row">
@@ -153,30 +182,54 @@
 
         <div class="filter-row">
           <div class="filter-group">
+            <label for="filter-lesson">Specific Section / Lesson</label>
+            <select id="filter-lesson">
+              <option value="all">All Sections (in selected modules)</option>
+            </select>
+          </div>
+          <div class="filter-group">
             <label for="filter-difficulty">Difficulty</label>
             <select id="filter-difficulty">
               <option value="all">All Levels (Progressive)</option>
-              <option value="fundamental">Fundamental</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="advanced">Advanced</option>
+              <option value="fundamental">Easy (Fundamental)</option>
+              <option value="intermediate">Medium (Intermediate)</option>
+              <option value="advanced">Hard (Advanced)</option>
             </select>
           </div>
           <div class="filter-group">
             <label for="filter-type">Question Type</label>
             <select id="filter-type">
-              <option value="all">All Types (MCQ, T/F, Short)</option>
-              <option value="mcq">Multiple Choice</option>
+              <option value="all">All Formats (Mixed)</option>
+              <option value="recall_all">Active Recall Only (No MCQ / T-F)</option>
+              <option value="mcq">Multiple Choice (Single)</option>
+              <option value="multiselect">Multiple Select (Checkboxes)</option>
               <option value="tf">True / False</option>
+              <option value="fill">Fill-in-the-Blank</option>
               <option value="short">Short Answer / Calculation</option>
+              <option value="open">Open-Ended Reasoning</option>
+              <option value="compare">Explain the Difference</option>
+              <option value="command">Command Writing / CLI</option>
+              <option value="output">Output Prediction &amp; Trace</option>
+              <option value="troubleshoot">Troubleshooting Scenario</option>
+              <option value="steps">Step-by-Step Sequence</option>
             </select>
           </div>
           <div class="filter-group">
             <label for="filter-mode">Selection Mode</label>
             <select id="filter-mode">
               <option value="standard">Standard (Prioritize Due/Unseen)</option>
-              <option value="missed">Missed / Weak Only</option>
+              <option value="missed">Missed / Partial Only</option>
               <option value="unseen">Unseen Only</option>
+              <option value="bookmarked">Bookmarked Questions Only</option>
               <option value="errata">Errata &amp; Classic Traps Only</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-scope">Material Source</label>
+            <select id="filter-scope">
+              <option value="all">Course Slides + Supplementary</option>
+              <option value="course">Course Slides Core Only</option>
+              <option value="supplementary">Supplementary &amp; Labs Only</option>
             </select>
           </div>
           <div class="filter-group">
@@ -185,9 +238,29 @@
               <option value="5">5 Questions</option>
               <option value="10" selected>10 Questions</option>
               <option value="20">20 Questions</option>
+              <option value="30">30 Questions</option>
               <option value="all">All Matching</option>
             </select>
           </div>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-line">
+            <input type="checkbox" id="practice-shuffle-toggle" checked />
+            <span>Randomize question order</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="practice-shuffle-options-toggle" checked />
+            <span>Shuffle answer options (balanced A/B/C/D)</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="practice-variants-toggle" checked />
+            <span>Include dynamic parameterized variations</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="practice-recall-first-toggle" />
+            <span>Recall-First mode (answer before seeing MCQ choices)</span>
+          </label>
         </div>
 
         <div class="btn-row">
@@ -222,6 +295,63 @@
             <span>Enable countdown timer (recommended for exam realism)</span>
           </label>
         </div>
+
+        <div id="mock-generator-card" class="card mock-generator-card">
+          <div class="card-header">
+            <div>
+              <h3>Custom Randomized Exam Generator</h3>
+              <p class="muted" style="margin:0;">Draws a fresh stratified mix across topics, formats, and difficulty levels from all 375 questions.</p>
+            </div>
+            <div class="btn-row preset-row" style="margin-top:0;">
+              <button type="button" class="btn btn-secondary btn-xs" data-mock-preset="15:20:core:balanced">Quick 15q / 20m</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-mock-preset="25:40:core:balanced">Midterm 25q / 40m</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-mock-preset="40:75:core:balanced">Full Exam 40q / 75m</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-mock-preset="30:60:all:hard">Hard Focus 30q / 60m</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="gen-mock-scope">Syllabus Scope</label>
+              <select id="gen-mock-scope">
+                <option value="core">Core Exam Scope (Modules M1–M10)</option>
+                <option value="all">All Modules + Bonus Labs (M1–M12)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="gen-mock-count">Question Count &amp; Duration</label>
+              <select id="gen-mock-count">
+                <option value="15">15 Questions (20 min)</option>
+                <option value="25" selected>25 Questions (40 min)</option>
+                <option value="35">35 Questions (60 min)</option>
+                <option value="40">40 Questions (75 min)</option>
+                <option value="50">50 Questions (90 min)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="gen-mock-mix">Difficulty Mix</label>
+              <select id="gen-mock-mix">
+                <option value="balanced">Balanced (Easy / Medium / Hard)</option>
+                <option value="hard">Hard Exam Focus (Medium + Hard)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="gen-mock-format">Question Formats</label>
+              <select id="gen-mock-format">
+                <option value="standard">Exam Standard (Objective + Written Recall)</option>
+                <option value="objective">Classic Objective Only (MCQ / T-F / Short)</option>
+                <option value="recall">Written Active Recall Exam (No MCQ)</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-line" style="margin-bottom:10px;">
+            <input type="checkbox" id="gen-mock-variants-toggle" checked />
+            <span>Include dynamic parameterized variations</span>
+          </label>
+          <div class="btn-row">
+            <button type="button" id="btn-start-random-mock" class="btn btn-primary">Generate &amp; Start Randomized Exam &rarr;</button>
+          </div>
+        </div>
+
         <div id="mock-exam-cards" class="mock-grid"></div>
       </div>
 
@@ -299,6 +429,56 @@
     <div id="concept-drawer-body" class="drawer-body"></div>
   </aside>
 
+  <div id="ai-settings-backdrop" class="modal-backdrop hidden" aria-hidden="true"></div>
+  <section id="ai-settings-modal" class="modal-card card hidden" role="dialog" aria-modal="true" aria-label="Answer Evaluator Settings">
+    <div class="card-header">
+      <h2>Hybrid Answer Evaluator Settings</h2>
+      <button type="button" id="btn-ai-close" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <p class="muted" style="margin-top:0;">
+      Active-recall answers are always graded locally using weighted concept rubrics and misconception checks (zero cost, works offline). Optionally enable a Bring-Your-Own-Key LLM for deeper semantic feedback when answers are incomplete or paraphrased creatively.
+    </p>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label for="ai-mode-select">Evaluation Mode</label>
+        <select id="ai-mode-select">
+          <option value="offline">Offline Rubric Only (Zero API Calls)</option>
+          <option value="smart">Smart Hybrid (AI only if rubric &lt; 90%)</option>
+          <option value="always">Always Evaluate Written Answers with AI</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="ai-provider-select">Provider</label>
+        <select id="ai-provider-select">
+          <option value="gemini">Google Gemini REST API</option>
+          <option value="openai-compat">OpenAI-Compatible (/v1/chat/completions)</option>
+          <option value="ollama">Local Ollama (http://localhost:11434)</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label for="ai-model-input">Model Name</label>
+        <input id="ai-model-input" type="text" placeholder="gemini-3.5-flash-lite or gemini-3.8-flash or llama3.2" />
+      </div>
+      <div class="filter-group">
+        <label for="ai-baseurl-input">Base URL (optional override)</label>
+        <input id="ai-baseurl-input" type="text" placeholder="Auto-selected per provider" />
+      </div>
+    </div>
+    <div class="filter-group" style="margin-bottom:12px;">
+      <label for="ai-apikey-input">API Key (stored only in your browser localStorage; excluded from progress exports)</label>
+      <input id="ai-apikey-input" type="password" placeholder="Paste API key (not needed for local Ollama)" />
+    </div>
+    <div id="ai-usage-stats" class="muted" style="margin-bottom:12px;">API calls this browser: 0</div>
+    <div id="ai-test-status" class="muted" style="margin-bottom:12px;"></div>
+    <div class="btn-row">
+      <button type="button" id="btn-ai-save" class="btn btn-primary">Save Settings</button>
+      <button type="button" id="btn-ai-test" class="btn btn-secondary">Test Connection</button>
+      <button type="button" id="btn-ai-clear" class="btn btn-danger">Reset / Clear Key</button>
+    </div>
+  </section>
+
   <script src="data/modules.js"></script>
   <script src="data/lessons_1_2.js"></script>
   <script src="data/lessons_3_4.js"></script>
@@ -307,11 +487,19 @@
   <script src="data/lessons_9_10.js"></script>
   <script src="data/lessons_11_12.js"></script>
   <script src="data/concepts.js"></script>
+  <script src="data/videos.js"></script>
   <script src="data/questions_1_5.js"></script>
   <script src="data/questions_6_10.js"></script>
   <script src="data/questions_11_12.js"></script>
   <script src="data/questions_extra.js"></script>
+  <script src="data/questions_bank_a.js"></script>
+  <script src="data/questions_bank_b.js"></script>
+  <script src="data/questions_bank_c.js"></script>
+  <script src="data/questions_recall.js"></script>
+  <script src="data/question_variants.js"></script>
   <script src="data/mock_exams.js"></script>
+  <script src="evaluator.js"></script>
+  <script src="quiz_engine.js"></script>
   <script src="widgets.js"></script>
   <script src="app.js"></script>
 </body>

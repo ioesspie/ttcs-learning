@@ -11,16 +11,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Course 1, Slides 5–6; Lecture 2, Slide 6",
     prompt: "When a disk controller finishes transferring a 4 KiB block via **DMA** into RAM, how does it notify the CPU that the data is ready without the CPU wasting cycles polling in a loop?",
     options: [
-      "It asserts a hardware **interrupt (IRQ)** signal line so the CPU pauses its current thread and runs the kernel's Interrupt Service Routine.",
-      "It writes directly into `/etc/passwd`.",
-      "It reboots the motherboard into BIOS Real Mode.",
-      "It launches `/bin/bash` in user space."
+      "It sets a flag inside a dedicated DMA memory-mapped register that user space polls via `sysctl`.",
+      "It issues a software `trap` instruction that spawns a new kernel thread to wake the process.",
+      "It asserts a hardware **interrupt (IRQ)** line so the CPU runs the kernel's Interrupt Service Routine.",
+      "It triggers a Non-Maskable Reset so the CPU flushes its pipeline and restarts from the BIOS."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`/etc/passwd` is a user-space text file, unrelated to hardware I/O completion.",
-      "2": "Rebooting would wipe RAM.",
-      "3": "Device controllers communicate with the kernel via IRQ lines, not by launching shells."
+      "0": "`sysctl` reads kernel parameters; the CPU does not require user-space polling after DMA.",
+      "1": "Software `trap` instructions are executed synchronously by the CPU, not asserted by disk controllers.",
+      "3": "A reset would reboot the machine and wipe RAM; devices signal completion via IRQ lines."
     },
     explanation: "Course 1 Slide 6: DMA transfers data directly between the device controller and memory, then the controller raises a **hardware interrupt** so the interrupt-driven kernel can wake the waiting process.",
     revisionTip: "Review Module 1 Lesson 1 (DMA & Hardware Interrupts) and the animated CPU/Bus/DMA Lab."
@@ -36,14 +36,14 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 2, Slides 3–4",
     prompt: "Why do modern UEFI computers replace **MBR** (sector 0) with **GPT (GUID Partition Table)**?",
     options: [
-      "GPT eliminates MBR's 2 TiB size limit and 4-primary-partition limit (supporting 64-bit LBA, 128 flat partitions, CRC32 checksums, and a backup table at the end of the disk).",
-      "GPT stores the entire Linux kernel inside the 446-byte bootstrap field of sector 0.",
-      "MBR can only format `ext4` partitions, whereas GPT supports `ntfs`.",
-      "GPT removes the need for any bootloader like GRUB or `.efi` files."
+      "GPT embeds the entire Linux kernel and initramfs directly inside the 446-byte bootstrap region of LBA sector 0.",
+      "GPT removes MBR's 2 TiB and 4-partition limits via 64-bit LBAs, 128 partitions, CRC32, and a backup.",
+      "MBR supports only legacy `ext2`/`ext4` Linux filesystems, whereas GPT adds native support for NTFS and FAT32.",
+      "GPT eliminates the need for an EFI System Partition or bootloader by letting UEFI execute `/sbin/init` directly."
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "446-byte bootstrap code is MBR's layout; GPT boots `.efi` files from a FAT32 EFI System Partition (ESP).",
+      "0": "446-byte bootstrap code is MBR's layout; GPT boots `.efi` files from a FAT32 EFI System Partition (ESP).",
       "2": "Partition tables describe partition bounds, not a restriction to `ext4` vs `ntfs`.",
       "3": "UEFI+GPT still uses an `.efi` bootloader (e.g., `grubx64.efi`) inside the ESP."
     },
@@ -75,16 +75,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 2, Slides 9–13",
     prompt: "During Linux text login, why are encrypted password hashes stored in `/etc/shadow` instead of directly inside `/etc/passwd`?",
     options: [
-      "`/etc/passwd` must be world-readable so utilities like `ls -l` can map UIDs to usernames, whereas `/etc/shadow` restricts password hashes to `root` only.",
-      "`/etc/passwd` can only store binary ELF executables.",
-      "`/etc/shadow` is deleted automatically after `getty` starts.",
-      "Only GUI display managers (`gdm`) can read `/etc/passwd`."
+      "`/etc/passwd` is capped at 7 colon-separated fields per line and lacks a column wide enough for 128-bit salted hashes.",
+      "`/etc/shadow` resides on a temporary `tmpfs` mount that is cleared after `getty` finishes authenticating the user.",
+      "`/etc/passwd` is encrypted with the user's login password, whereas `/etc/shadow` stores plaintext keys for `systemd`.",
+      "`/etc/passwd` must stay world-readable for UID-to-username lookups, while `/etc/shadow` keeps hashes readable only by `root`."
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`/etc/passwd` is a plain-text colon-delimited database, not an ELF binary.",
-      "2": "`/etc/shadow` persists on disk so `/bin/login` and `passwd` can verify future logins.",
-      "3": "Every user and text tool (`ls`, `id`, `login`) reads `/etc/passwd`."
+      "0": "`/etc/passwd` is a plain-text colon-delimited database that stores `x` in field 2, not due to line-width limits.",
+      "1": "`/etc/shadow` persists on disk so `/bin/login` and `passwd` can verify future logins.",
+      "2": "Both files are unencrypted text databases; `/etc/shadow` stores salted hashes protected by `0640`/`0000` permissions."
     },
     explanation: "Putting `x` in field 2 of world-readable `/etc/passwd` while keeping salted password hashes in root-only `/etc/shadow` prevents unprivileged users from harvesting hashes for offline cracking.",
     revisionTip: "Review Module 1 Lesson 4 (`/etc/passwd` vs. `/etc/shadow`)."
@@ -132,16 +132,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 3, Slides 14–15",
     prompt: "What does setting mode `1777` (`drwxrwxrwt`) on `/tmp` accomplish, and which POSIX C constant represents owner execute permission?",
     options: [
-      "Sticky bit (`1`) allows anyone to create files in `/tmp` while restricting deletion/renaming to the file owner, dir owner, or `root`; owner execute is `S_IXUSR`.",
-      "Sticky bit makes every binary inside `/tmp` run as `root`; owner execute is `S_IRUSR`.",
-      "Mode `1777` sets Set-UID (`1`); owner execute is `S_IROTH`.",
-      "Sticky bit encrypts `/tmp` automatically; owner execute is `S_IWGRP`."
+      "Sticky bit (`1`) limits file deletion or renaming to the file owner, directory owner, or `root`; owner execute is `S_IXUSR`.",
+      "Sticky bit (`1`) elevates binaries launched from `/tmp` to run with `root` privileges; owner execute is `S_IRUSR`.",
+      "Mode `1777` enables Set-UID (`1`) on the directory so new files inherit the parent's owner; owner execute is `S_IROTH`.",
+      "Sticky bit (`1`) prevents anyone except `root` from creating or modifying files in `/tmp`; owner execute is `S_IWGRP`."
     ],
     correctIndex: 0,
     wrongReasons: {
       "1": "Running binaries as owner is Set-UID (`4`, `S_ISUID`), and `S_IRUSR` is owner read.",
       "2": "Octal `4` = Set-UID, `2` = Set-GID, `1` = Sticky bit; `S_IROTH` is others read.",
-      "3": "Sticky bit does not encrypt data; `S_IWGRP` is group write."
+      "3": "Everyone can create files in `1777` `/tmp`; sticky bit restricts deletion, and `S_IWGRP` is group write."
     },
     explanation: "On a shared world-writable directory like `/tmp` (`1777`), the **sticky bit (`1`)** prevents user A from deleting user B's files. In C `<sys/stat.h>`, owner read/write/exec are `S_IRUSR`, `S_IWUSR`, `S_IXUSR`.",
     revisionTip: "Review Module 2 Lesson 3 (`chmod` special bits & POSIX `S_I*` macros)."
@@ -157,16 +157,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 2, Slides 21–22",
     prompt: "What does `$ cat << EOF >> notes.txt` do?",
     options: [
-      "Reads inline lines from the script/terminal up to a line containing `EOF` on `stdin` (FD 0) and **appends** them to `notes.txt` without overwriting existing contents.",
-      "Overwrites `notes.txt` with a file literally named `EOF`.",
-      "Creates a hard link named `EOF` to `notes.txt`.",
-      "Pipes `stderr` into `/etc/passwd`."
+      "Reads the file named `EOF`, truncates `notes.txt`, and writes `EOF`'s contents into it.",
+      "Redirects `notes.txt` as `stdin` to `cat` and creates an empty marker file named `EOF`.",
+      "Reads inline lines up to an `EOF` delimiter on `stdin` and appends them to `notes.txt`.",
+      "Copies `stderr` (FD 2) from `cat` into `EOF` and appends `stdout` into `notes.txt`."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`<< EOF` is a here-document delimiter, not a filename, and `>>` appends rather than truncates (`>`).",
-      "2": "Hard links are created with `ln`, not `<<`.",
-      "3": "Neither FD 2 nor `/etc/passwd` is referenced."
+      "0": "`<< EOF` is a here-document delimiter, not a filename, and `>>` appends rather than truncates (`>`).",
+      "1": "`<<` feeds an inline here-document to `stdin`; it never reads `notes.txt` or creates an `EOF` file.",
+      "3": "FD 2 (`stderr`) is not redirected (`2>`), and `EOF` is only the closing delimiter."
     },
     explanation: "Lecture 2 Slide 21 & Lecture 3 Slide 3: `<< marker` supplies a multi-line **here-document** to `stdin`, and `>>` appends `stdout` to the target file.",
     revisionTip: "Review Module 2 Lesson 4 (Redirection operators `<`, `<<`, `>`, `>>`)."
@@ -184,16 +184,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 3, Slide 5",
     prompt: "Which environment variable tells the **runtime** dynamic linker (`ld.so`) where to search for `.so` shared libraries when running `./app`, as opposed to compile/link time?",
     options: [
-      "`LD_LIBRARY_PATH`",
-      "`CPATH`",
       "`LIBRARY_PATH`",
-      "`PS1`"
+      "`LD_LIBRARY_PATH`",
+      "`C_INCLUDE_PATH`",
+      "`PKG_CONFIG_PATH`"
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "`CPATH` sets C/C++ `#include` header search paths at compile time.",
-      "2": "`LIBRARY_PATH` is read by `gcc`/`ld` during **compile/link time**, not at runtime.",
-      "3": "`PS1` controls the interactive shell prompt string."
+      "0": "`LIBRARY_PATH` is read by `gcc`/`ld` during **compile/link time**, not at runtime.",
+      "2": "`C_INCLUDE_PATH` sets C `#include` header search paths at compile time.",
+      "3": "`PKG_CONFIG_PATH` tells `pkg-config` where to find `.pc` build metadata files."
     },
     explanation: "Lecture 3 Slide 5 & Lecture 10 Slide 13: `CPATH` (headers) and `LIBRARY_PATH` (compile-time `-L`) are used during build; **`LD_LIBRARY_PATH`** is used when executing the compiled binary.",
     revisionTip: "Review Module 3 Lesson 1 (Environment Variables) & Module 9 Lesson 2."
@@ -239,16 +239,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 4, Slide 6",
     prompt: "Which `find` command searches **only the current directory and its immediate subdirectories** (max 2 levels deep) for regular files matching `report` case-insensitively?",
     options: [
-      "`find . -maxdepth 2 -type f -iname '*report*'`",
-      "`grep -r -i 'report' .`",
-      "`find . -type d -name 'report'`",
-      "`ls -d report`"
+      "`find . -maxdepth 1 -type d -iname '*report*'`",
+      "`find . -mindepth 2 -type f -name '*report*'`",
+      "`grep -r -i --max-depth=2 'report' .`",
+      "`find . -maxdepth 2 -type f -iname '*report*'`"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`grep` searches inside file *contents*, not filenames, and doesn't have `-maxdepth 2`.",
-      "2": "`-type d` matches directories only, and `-name` is case-sensitive.",
-      "3": "`ls -d` doesn't recurse 2 levels or match case-insensitively."
+      "0": "`-maxdepth 1` checks only `.` (no subdirectories), and `-type d` matches directories rather than regular files.",
+      "1": "`-mindepth 2` skips files in `.`, and `-name` is case-sensitive.",
+      "2": "`grep` searches inside file *contents*, not filenames, and doesn't have `--max-depth`."
     },
     explanation: "`-maxdepth 2` bounds recursion depth, `-type f` restricts to regular files, and `-iname` performs case-insensitive glob matching.",
     revisionTip: "Review Module 3 Lesson 4 (`find` flags)."
@@ -280,14 +280,14 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 4, Slides 11–13",
     prompt: "In IPC message passing, what distinguishes **indirect communication** from **direct communication**?",
     options: [
-      "Indirect communication sends/receives through shared **mailboxes (ports)** (`send(A, msg)`), whereas direct communication explicitly names the peer process (`send(P, msg)`).",
-      "Indirect communication writes directly to `/dev/sda`.",
-      "Direct communication always uses non-blocking `receive()`, while indirect forbids blocking.",
-      "Indirect communication requires processes to share physical pointers without the kernel."
+      "Indirect communication buffers messages in a user-space pipe on disk, whereas direct communication writes straight into the peer's stack frame.",
+      "Indirect communication exchanges messages via shared mailboxes (`send(A, msg)`), while direct communication names the peer (`send(P, msg)`).",
+      "Direct communication requires non-blocking `receive()` primitives, whereas indirect communication enforces a blocking rendez-vous on every call.",
+      "Indirect communication shares raw virtual pointers across processes without kernel calls, whereas direct communication copies bytes via the kernel."
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "IPC does not bypass the OS to write raw disk sectors.",
+      "0": "IPC message passing goes through kernel memory queues, not user-space disk files or another process's stack.",
       "2": "Both direct and indirect communication can use blocking or non-blocking synchronization.",
       "3": "Sharing pointers without kernel message calls is the **Shared Memory** model."
     },
@@ -305,16 +305,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 4, Slide 14",
     prompt: "What happens if Process A writes to a pipe or FIFO after **every reading process has closed its read end**?",
     options: [
-      "The kernel sends **`SIGPIPE`** to Process A (terminating it by default, or returning `EPIPE` if caught/ignored).",
-      "The kernel silently saves the excess bytes in `/tmp/pipe.bak`.",
-      "The pipe turns into a bidirectional socket automatically.",
-      "Process A blocks forever waiting for `cron`."
+      "The kernel sends **`SIGPIPE`** to Process A, terminating it by default or returning `EPIPE`.",
+      "The kernel spools the bytes into a temporary buffer in `/tmp` until a new reader opens the pipe.",
+      "Process A blocks indefinitely inside `write()` until another process opens the read end again.",
+      "`write()` silently discards the data and returns `0` (EOF) without signaling Process A."
     ],
     correctIndex: 0,
     wrongReasons: {
       "1": "Pipes live purely in kernel RAM and never spill to `/tmp`.",
-      "2": "Pipes remain unidirectional streams.",
-      "3": "Writing to a broken pipe raises `SIGPIPE` immediately rather than blocking."
+      "2": "Writing to a broken pipe raises `SIGPIPE` immediately rather than blocking.",
+      "3": "`read()` returns `0` (EOF) when writers close, whereas `write()` with no readers raises `SIGPIPE`."
     },
     explanation: "Test this in the Pipe Animator! When all read ends close, any `write()` raises **`SIGPIPE`**. Conversely, when all write ends close and the buffer drains, `read()` returns `0` (**EOF**).",
     revisionTip: "Review Module 4 Lesson 3 and experiment with Close Read-End in the Pipe Animator."
@@ -348,15 +348,15 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 5, Slides 9–10",
     prompt: "What does `echo '$(date +%Y)'` print in Bash?",
     options: [
-      "Literally `$(date +%Y)` because single quotes prevent all expansion.",
-      "The current 4-digit year (e.g., `2026`).",
-      "An empty string.",
-      "A syntax error because `%` is unescaped."
+      "The current 4-digit year (e.g., `2026`), expanded by `$(...)`.",
+      "An empty string, because `date +%Y` runs as a subshell variable.",
+      "Literally `$(date +%Y)`, because single quotes suppress expansion.",
+      "A syntax error, because `%` inside `date` must be escaped as `\\%`."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "Command substitution `$(...)` only expands unquoted or inside **double quotes** `\"$(...)\"`, never inside single quotes `'...'`.",
-      "2": "Single quotes preserve every character literally.",
+      "0": "Command substitution `$(...)` only expands unquoted or inside **double quotes** `\"$(...)\"`, never inside single quotes `'...'`.",
+      "1": "Single quotes preserve every character literally rather than yielding an empty string.",
       "3": "`%` only needs escaping in `crontab`, not inside single quotes in Bash."
     },
     explanation: "Inside `'...'`, `$`, `` ` ``, and `\\` lose all special meaning. Use `\"$(date +%Y)\"` if you want command substitution.",
@@ -373,16 +373,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 5, Slides 20–25",
     prompt: "Which `if` header correctly checks in POSIX `sh` whether `$path` is an existing **directory**?",
     options: [
-      "`if [ -d \"$path\" ]; then`",
       "`if [-d \"$path\"]; then`",
       "`if [ -f \"$path\" ]; then`",
-      "`if [ \"$path\" -gt 0 ]; then`"
+      "`if [ \"$path\" -gt 0 ]; then`",
+      "`if [ -d \"$path\" ]; then`"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "Missing spaces next to `[` and `]`—`[` is a command name and requires whitespace around it!",
-      "2": "`-f` tests for a **regular file**, whereas `-d` tests for a **directory**.",
-      "3": "`-gt` is an integer comparison operator."
+      "0": "Missing spaces next to `[` and `]`—`[` is a command name and requires whitespace around it.",
+      "1": "`-f` tests for a **regular file**, whereas `-d` tests for a **directory**.",
+      "2": "`-gt` is an integer comparison operator."
     },
     explanation: "`[` is a builtin command requiring spaces around brackets (`[ -d \"$path\" ]`), and `-d` tests directory existence (`-e` exists, `-f` regular file).",
     revisionTip: "Review Module 5 Lesson 2 (`test` / `[ ]` operators)."
@@ -430,16 +430,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 6, Slides 4–6",
     prompt: "If `data.txt` contains a header line `SUMMARY` (no colon) followed by `alice:10`, what does `cut -d: -f2 -s data.txt` output?",
     options: [
-      "`10` only (`-s` suppresses lines that contain no delimiter).",
-      "`SUMMARY` followed by `10`.",
-      "An error because `SUMMARY` has no colon.",
-      "`alice` only."
+      "`SUMMARY` followed by `10` on the next line",
+      "`10` only (`-s` skips lines lacking the delimiter)",
+      "An error exit because `SUMMARY` lacks a colon",
+      "`alice` only (matching field 1 instead of 2)"
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "Without `-s`, `cut` prints delimiter-less lines unchanged (`SUMMARY`), whereas `-s` (`--only-delimited`) skips them.",
+      "0": "Without `-s`, `cut` prints delimiter-less lines unchanged (`SUMMARY`), whereas `-s` (`--only-delimited`) skips them.",
       "2": "`cut` never errors on lines missing the delimiter.",
-      "3": "`-f2` selects field 2 (`10`), not field 1 (`alice`)."
+      "3": "`cut` uses 1-based field indices (`-f2` selects `10`, not `alice`), and `-s` suppresses `SUMMARY`."
     },
     explanation: "Lecture 6 Slide 6: by default `cut` passes through lines lacking the delimiter; **`-s`** suppresses those lines.",
     revisionTip: "Review Module 6 Lesson 1 (`cut` flags `-d`, `-f`, `-s`)."
@@ -471,16 +471,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 6, Slides 20–24",
     prompt: "In `sed 's,/usr/bin,/opt/bin,g w changed.txt' input.txt`, why are commas `,` used instead of slashes `/`?",
     options: [
-      "`sed` accepts any delimiter character after `s`, avoiding ugly `\\/` escaping when patterns contain `/`, while `w changed.txt` writes modified lines to `changed.txt`.",
-      "Commas force `sed` to use Extended Regular Expressions (ERE).",
-      "Commas run `sed` in-place overwriting `input.txt`.",
-      "The `s` command only works on CSV files when commas are used."
+      "Commas switch `sed` to Extended Regular Expressions (ERE) mode so slashes in directory paths need no escaping.",
+      "Commas enable in-place editing of `input.txt`, while `w changed.txt` creates a backup copy of the original file.",
+      "`sed` accepts any character after `s` as the delimiter, avoiding `\\/` escaping in paths, while `w` logs changed lines.",
+      "The `s` command requires commas whenever input lines contain multiple path segments or CSV-formatted fields."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`sed -E` (or `-r`) enables ERE, not the delimiter choice.",
-      "2": "`sed -i` edits in place, not commas.",
-      "3": "The delimiter character is purely syntactic."
+      "0": "`sed -E` (or `-r`) enables ERE, not the delimiter choice.",
+      "1": "`sed -i` edits in place, not commas.",
+      "3": "The delimiter character is purely syntactic and works on any text input."
     },
     explanation: "Lecture 6 Slide 21: `s,old,new,` lets you replace directory paths cleanly without escaping every `/`, and the `w file` flag logs substituted lines.",
     revisionTip: "Review Module 6 Lesson 3 (`sed` delimiters and flags)."
@@ -496,15 +496,15 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 6, Slides 25–30",
     prompt: "What does `awk -F: 'BEGIN { c=0 } $3 >= 1000 { c++ } END { print c }' /etc/passwd` compute?",
     options: [
-      "The number of accounts in `/etc/passwd` whose UID (field 3, colon-separated) is `>= 1000`.",
-      "The sum of all line numbers `NR` in `/etc/passwd`.",
-      "Only the last user's shell (`$NF`).",
-      "Nothing, because `BEGIN` runs after `END`."
+      "The count of `/etc/passwd` accounts whose field 3 (UID) is `>= 1000`.",
+      "The total number of lines `NR` in `/etc/passwd` that contain at least three fields.",
+      "The sum of all numeric UID values (`$3`) across accounts with UID `>= 1000`.",
+      "Nothing, because `BEGIN` runs after `END` and resets `c` back to zero at exit."
     ],
     correctIndex: 0,
     wrongReasons: {
       "1": "It increments `c` only on lines where `$3 >= 1000`, not on every line.",
-      "2": "It prints the counter `c`, not `$NF`.",
+      "2": "`c++` increments a counter by 1 per matching line rather than summing `$3`.",
       "3": "`BEGIN` always runs once *before* line 1, and `END` runs once *after* the last line."
     },
     explanation: "`-F:` sets field separator `FS=\":\"`, `BEGIN` initializes `c=0`, each line with UID (`$3`) `>= 1000` increments `c`, and `END` prints the final count.",
@@ -523,16 +523,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 7, Slides 10–11",
     prompt: "In Ubuntu's **Upstart** init system, where are job configuration files like `tty1.conf` stored and which CLI tool manages them?",
     options: [
-      "`/etc/init/*.conf`, managed via `initctl` (`start on` / `stop on` events).",
-      "`/etc/rc3.d/S*`, managed via `chkconfig`.",
-      "`/etc/systemd/system/*.service`, managed via `systemctl`.",
-      "`/var/spool/cron/`, managed via `crontab`."
+      "`/etc/rc3.d/S*`, managed via `chkconfig`",
+      "`/etc/systemd/system/*.service`, managed via `systemctl`",
+      "`/etc/inittab.d/*.job`, managed via `telinit`",
+      "`/etc/init/*.conf`, managed via `initctl`"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`/etc/rc*.d` and `chkconfig` belong to System V init.",
-      "2": "`/etc/systemd/system` and `systemctl` belong to `systemd`.",
-      "3": "`/var/spool/cron/` stores user `cron` schedules."
+      "0": "`/etc/rc*.d` and `chkconfig` belong to System V init.",
+      "1": "`/etc/systemd/system` and `systemctl` belong to `systemd`.",
+      "2": "`/etc/inittab` and `telinit` belong to System V init, not Upstart."
     },
     explanation: "Lecture 7 Slides 10–11: Upstart stores event-driven job configs in `/etc/init/*.conf` (e.g., `tty1.conf` with `respawn` and `exec /sbin/getty`) and uses `initctl`.",
     revisionTip: "Review Module 7 Lesson 1 (SysV vs. Upstart vs. `systemd`)."
@@ -548,16 +548,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 7, Slide 17",
     prompt: "In a `systemd` `.service` file (`[Service]` section), what does `EnvironmentFile=-/etc/default/ssh` (with a leading `-`) mean?",
     options: [
-      "Load environment variables from `/etc/default/ssh` if it exists, and do **not** fail starting the service if that file is missing.",
-      "Delete `/etc/default/ssh` after reading it.",
-      "Subtract `ssh` from `$PATH`.",
-      "Prevent `ssh` from ever restarting on exit."
+      "Load variables from `/etc/default/ssh` once on boot, then remove the file from disk.",
+      "Load variables from `/etc/default/ssh` if present, without failing if the file is missing.",
+      "Unset any matching environment variables listed inside `/etc/default/ssh` before `ExecStart`.",
+      "Require `/etc/default/ssh` to exist, and suppress `Restart=` if loading it returns an error."
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "The leading `-` means 'ignore missing file', not 'delete'.",
-      "2": "It reads `KEY=VALUE` lines into the unit's environment.",
-      "3": "Preventing restart on specific exit codes is `RestartPreventExitStatus=`."
+      "0": "The leading `-` means 'ignore missing file', not 'delete'.",
+      "2": "It loads `KEY=VALUE` lines into the unit's environment rather than unsetting them.",
+      "3": "Preventing restart on specific exit codes is `RestartPreventExitStatus=`, and `-` makes the file optional."
     },
     explanation: "In `systemd.exec(5)` (shown in Lecture 7 Slide 17's `ssh.service`), prefixing a path in `EnvironmentFile=-/path` tells `systemd` the file is optional.",
     revisionTip: "Review Module 7 Lesson 2 (`systemd` `[Service]` directives)."
@@ -589,16 +589,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 8, Slide 18",
     prompt: "After syncing your Linux system clock over NTP, you want to save the accurate OS time back into the motherboard's battery-backed RTC hardware clock. Which flag do you pass to `hwclock`?",
     options: [
-      "`hwclock --systohc` (System Time -> Hardware Clock)",
       "`hwclock --hctosys` (Hardware Clock -> System Time)",
-      "`hwclock --predict`",
-      "`cron -f`"
+      "`hwclock --predict` (Estimate RTC drift via adjtime)",
+      "`hwclock --systohc` (System Time -> Hardware Clock)",
+      "`hwclock --adjust` (Sync kernel time to UTC via cron)"
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`--hctosys` copies in the opposite direction (Hardware -> System, normally done at boot).",
-      "2": "`--predict` estimates drift using `/etc/adjtime` without writing the RTC.",
-      "3": "`cron -f` runs `crond` in foreground mode."
+      "0": "`--hctosys` copies in the opposite direction (Hardware -> System, normally done at boot).",
+      "1": "`--predict` estimates drift using `/etc/adjtime` without writing the RTC.",
+      "3": "`--adjust` corrects the RTC for systematic drift based on `/etc/adjtime`, rather than writing current NTP system time."
     },
     explanation: "Lecture 8 Slide 18: `--systohc` writes **sys**tem time **to** **h**ardware **c**lock; `--hctosys` sets system time from the hardware clock.",
     revisionTip: "Review Module 7 Lesson 4 (`hwclock` options)."
@@ -630,15 +630,15 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 9, Slides 11–13",
     prompt: "Suppose `/mnt/usb` already contains `old_note.txt` on the root `ext4` drive. You run `mount /dev/sdb1 /mnt/usb`. What happens to `old_note.txt`?",
     options: [
-      "`old_note.txt` remains intact on the root disk, temporarily **hidden** while `/dev/sdb1` is mounted, and reappears as soon as you `umount /mnt/usb`.",
-      "`old_note.txt` is permanently deleted by `mount`.",
-      "`old_note.txt` is automatically copied onto `/dev/sdb1`.",
-      "`mount` refuses unless `/mnt/usb` is 100% empty."
+      "`old_note.txt` stays intact on the root disk, hidden while `/dev/sdb1` is mounted, and reappears on `umount`.",
+      "`old_note.txt` is unlinked from the root directory table and overwritten by `/dev/sdb1`'s root inode.",
+      "`old_note.txt` is merged into `/mnt/usb` via VFS unioning so both filesystems' files stay visible.",
+      "`mount` aborts with `Device or resource busy` unless `/mnt/usb` is completely empty beforehand."
     ],
     correctIndex: 0,
     wrongReasons: {
-      "1": "`mount` never deletes underlying files.",
-      "2": "Filesystems are grafted, not merged or copied.",
+      "1": "`mount` never deletes or overwrites underlying files.",
+      "2": "Standard `mount` grafts the new filesystem over the mountpoint rather than merging directories.",
       "3": "Linux allows mounting over non-empty directories (though it hides existing files)."
     },
     explanation: "Try it in the VFS Mount Animator! Mounting covers the mountpoint directory in VFS, hiding previous contents until `umount`.",
@@ -655,16 +655,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 9, Slides 11 & 16",
     prompt: "A disk reports `50%` free space in `df -h`, yet `touch newfile` fails with `No space left on device`. Which diagnostic command reveals the likely cause?",
     options: [
-      "`df -i` — the filesystem ran out of free **inodes** because millions of tiny files consumed all inode slots.",
-      "`du -h` — symbolic links filled up `tmpfs`.",
-      "`losetup -f` — loop devices exhausted CPU registers.",
-      "`mkswap` — swap needs formatting."
+      "`du -sh` — hidden dot-files or sparse files consumed uncounted `ext4` data blocks.",
+      "`lsblk -f` — loop-mounted disk images locked the superblock's block allocator.",
+      "`free -m` — swap space filled up and blocked kernel VFS metadata allocation.",
+      "`df -i` — the filesystem exhausted all free **inodes** due to many small files."
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`du` sums byte sizes, not inode limits.",
-      "2": "Loop devices map `.img` files and don't exhaust inodes on an unrelated disk.",
-      "3": "Swap doesn't allocate regular file inodes."
+      "0": "`du` sums allocated block sizes, not inode counts, and `df -h` already reports block usage.",
+      "1": "`lsblk -f` lists block devices and filesystem types; loop images do not lock unrelated superblocks.",
+      "2": "Swap exhaustion causes OOM failures, not `No space left on device` on disk inodes."
     },
     explanation: "Every file requires 1 inode. Millions of 0-byte or tiny files can use `100%` of inodes (`df -i` = `100% IUse%`) while data blocks (`df -h`) still show free space!",
     revisionTip: "Review Module 8 Lesson 1/2 (`df -i` & inode table)."
@@ -696,16 +696,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 10, Slides 3–7",
     prompt: "Which sequence of `gcc` flags correctly matches **Preprocessing -> Compilation to Assembly -> Assembly to Object File**?",
     options: [
-      "`-E` (`.i`) -> `-S` (`.s`) -> `-c` (`.o`)",
       "`-c` (`.i`) -> `-E` (`.s`) -> `-S` (`.o`)",
-      "`-O2` -> `-Wall` -> `-g`",
-      "`-shared` -> `-fPIC` -> `-static`"
+      "`-E` (`.i`) -> `-S` (`.s`) -> `-c` (`.o`)",
+      "`-S` (`.i`) -> `-c` (`.s`) -> `-E` (`.o`)",
+      "`-P` (`.i`) -> `-C` (`.s`) -> `-o` (`.o`)"
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "`-c` produces `.o` object files, while `-E` stops after preprocessing.",
-      "2": "Those control optimization, warnings, and debug info.",
-      "3": "Those control shared vs static library linking."
+      "0": "`-c` produces `.o` object files, while `-E` stops after preprocessing.",
+      "2": "`-S` emits `.s` assembly, not `.i` preprocessed output.",
+      "3": "`-P` omits line markers, `-C` preserves comments in preprocessing, and `-o` names the output file."
     },
     explanation: "`gcc -E` runs the preprocessor (`cpp`), `gcc -S` emits assembly (`cc1`), `gcc -c` assembles into `.o` (`as`), and linking (`ld`) produces the final executable.",
     revisionTip: "Review Module 9 Lesson 1 and the Compilation Pipeline Animator."
@@ -737,16 +737,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 10, Slides 15–17",
     prompt: "Inside `gdb`, your program crashes with `SIGSEGV` inside a nested helper function. Which command displays the full chain of active function calls leading to the crash, and how do `next` and `step` differ?",
     options: [
-      "`backtrace` (`bt`) prints the call stack; `next` steps **over** function calls whereas `step` steps **into** them.",
-      "`watch` prints the call stack; `next` exits `gdb` whereas `step` recompiles with `-O2`.",
-      "`print` prints the call stack; `next` and `step` are identical.",
-      "`continue` prints the call stack; `step` skips breakpoints."
+      "`watch` shows the call stack; `next` enters called functions while `step` skips over them.",
+      "`info locals` shows the call stack; `next` and `step` both execute one assembly instruction.",
+      "`backtrace` (`bt`) shows the call stack; `next` steps over calls while `step` enters them.",
+      "`continue` (`c`) shows the call stack; `step` skips to the next line without stopping inside."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`watch` sets a data watchpoint that pauses when a variable changes.",
-      "2": "`print` evaluates one expression; `next` and `step` differ on function calls.",
-      "3": "`continue` resumes execution."
+      "0": "`watch` sets a data watchpoint; additionally `step` enters calls while `next` steps over them.",
+      "1": "`info locals` prints local variables in the current frame; `nexti`/`stepi` step by assembly instruction.",
+      "3": "`continue` resumes execution until the next breakpoint or signal."
     },
     explanation: "Lecture 10 Slides 16–17: `bt` (`backtrace`) dumps stack frames; `next` executes a function call as one line while `step` enters the called function.",
     revisionTip: "Review Module 9 Lesson 3 (`gdb` commands)."
@@ -762,15 +762,15 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 10, Slides 18–22",
     prompt: "Why should a `Makefile` declare `.PHONY: clean all`?",
     options: [
-      "So `make clean` still runs its recipe even if an unrelated file literally named `clean` exists in the directory.",
-      "So `make` ignores TAB indentation errors.",
-      "So `gcc` links libraries statically by default.",
-      "So `$<` expands to all prerequisites instead of the first one."
+      "So `make clean` runs its recipe even when a file named `clean` exists.",
+      "So `make` accepts spaces instead of leading TAB characters inside target recipes.",
+      "So `make` executes `clean` and `all` in parallel without checking file timestamps.",
+      "So `$<` expands to every prerequisite rather than only the first dependency listed."
     ],
     correctIndex: 0,
     wrongReasons: {
-      "1": "Makefile recipes always require literal TABs.",
-      "2": "`.PHONY` belongs to `make`, not `gcc`.",
+      "1": "Makefile recipes always require literal TABs (unless `.RECIPEPREFIX` is set).",
+      "2": "Parallel execution is controlled by `make -j`, not `.PHONY`.",
       "3": "`$<` is always the first prerequisite; `$^` is all prerequisites."
     },
     explanation: "Without `.PHONY: clean`, if someone runs `touch clean`, `make clean` sees `clean` has no prerequisites and prints `'clean' is up to date`!",
@@ -789,16 +789,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 11, Slides 6–7",
     prompt: "During network encapsulation down the stack, what are the standard Protocol Data Units at **Layer 4 (Transport)**, **Layer 3 (Network)**, and **Layer 2 (Data Link)** in order?",
     options: [
-      "Segment (L4) -> Packet (L3) -> Frame (L2)",
       "Frame (L4) -> Segment (L3) -> Packet (L2)",
       "Packet (L4) -> Frame (L3) -> Bit (L2)",
-      "Socket (L4) -> RFC (L3) -> DNS (L2)"
+      "Datagram (L4) -> Frame (L3) -> Packet (L2)",
+      "Segment (L4) -> Packet (L3) -> Frame (L2)"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "Frames belong to Layer 2 (Data Link / Ethernet), not Layer 4.",
-      "2": "Packet is Layer 3 (IP), and bits are Layer 1 (Physical).",
-      "3": "Those are API/standard/protocol names, not layer PDUs."
+      "0": "Frames belong to Layer 2 (Data Link / Ethernet), not Layer 4.",
+      "1": "Packet is Layer 3 (IP), and bits are Layer 1 (Physical).",
+      "2": "Datagram is a UDP Layer 4 PDU, while Frame is Layer 2 and Packet is Layer 3."
     },
     explanation: "Watch the Network Encapsulation Animator: Application data -> Transport **Segment** (TCP) -> Network **Packet** (IP) -> Data Link **Frame** (Ethernet) -> Physical bits.",
     revisionTip: "Review Module 10 Lesson 1 and the Protocol Encapsulation Animator."
@@ -814,15 +814,15 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Lecture 11, Slides 9–12",
     prompt: "Which of the following IPv4 addresses is **NOT** in an RFC 1918 private (non-routable on the public Internet) address block?",
     options: [
-      "`8.8.8.8`",
       "`10.24.0.5`",
       "`172.16.42.10`",
+      "`8.8.8.8`",
       "`192.168.1.254`"
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`10.0.0.0/8` is an RFC 1918 private block.",
-      "2": "`172.16.0.0/12` (`172.16.x.x`–`172.31.x.x`) is an RFC 1918 private block.",
+      "0": "`10.0.0.0/8` is an RFC 1918 private block.",
+      "1": "`172.16.0.0/12` (`172.16.x.x`–`172.31.x.x`) is an RFC 1918 private block.",
       "3": "`192.168.0.0/16` is an RFC 1918 private block."
     },
     explanation: "The three private IPv4 blocks (Lecture 11 Slide 9) are `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`. `8.8.8.8` is a public routable IP (Google Public DNS).",
@@ -885,16 +885,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Bonus Module (Pro Git)",
     prompt: "What does `git clone <url>` do that `git init` alone does NOT?",
     options: [
-      "`git clone` downloads the entire remote repository history, checks out the default branch, and configures remote `origin` automatically.",
-      "`git clone` deletes `.gitignore` so all `.o` files are tracked.",
-      "`git clone` creates a bare directory without any `.git` folder.",
-      "`git clone` bypasses SSH key authentication."
+      "`git clone` downloads only the latest working-tree snapshot and strips `.gitignore` from the repo.",
+      "`git clone` fetches the remote history, checks out the default branch, and configures `origin`.",
+      "`git clone` initializes a bare working directory without a `.git/` object database or branches.",
+      "`git clone` copies the remote files over HTTP without setting up tracking refs or `origin`."
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     wrongReasons: {
-      "1": "`git clone` preserves `.gitignore` from the remote repo.",
-      "2": "`git clone` creates a working tree plus `.git/` inside it.",
-      "3": "Cloning over SSH still authenticates via SSH keys."
+      "0": "`git clone` downloads full history and preserves `.gitignore` from the remote repo.",
+      "2": "`git clone` creates a working tree plus `.git/` inside it (unless `--bare` is passed).",
+      "3": "`git clone` automatically configures the `origin` remote and remote-tracking branches."
     },
     explanation: "`git init` creates a brand-new empty local repository with no remotes; `git clone` copies an existing repository and sets `origin` automatically.",
     revisionTip: "Review Module 11 Lesson 2 (`init`, `clone`, `log`)."
@@ -926,16 +926,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Bonus Module (Pro Git)",
     prompt: "In a collaborative Git workflow using feature branches and Pull Requests (PRs), what is the standard sequence before merging a feature branch into `main`?",
     options: [
-      "Push the feature branch (`git push -u origin feat`), open a PR for code review/CI checks, and merge once approved.",
-      "Force-push directly over `main` with `git push --force` without review.",
-      "Email the `.git` folder inside a `.tar.gz` without branching.",
-      "Run `git fetch` on the server to delete `main`."
+      "Push the feature branch (`git push -u origin feat`), open a PR for review/CI, and merge when approved.",
+      "Rebase `main` onto the feature branch locally and run `git push --force origin main` directly.",
+      "Commit directly on `main`, then run `git stash` on the remote to isolate unfinished changes.",
+      "Run `git fetch` on the feature branch to auto-merge commits into `main` without a review."
     ],
     correctIndex: 0,
     wrongReasons: {
       "1": "Force-pushing `main` bypasses review and risks erasing teammates' commits.",
-      "2": "Standard Git collaboration uses remote branches and PRs.",
-      "3": "`git fetch` only downloads remote tracking refs and never deletes `main`."
+      "2": "`git stash` is local-only and cannot isolate commits on a remote repository.",
+      "3": "`git fetch` only downloads remote tracking refs and never merges into `main`."
     },
     explanation: "Feature branches + Pull Requests isolate changes, enable diff review and automated tests before integration, and keep `main` stable.",
     revisionTip: "Review Module 11 Lesson 4 (Remotes & Pull Requests)."
@@ -967,16 +967,16 @@ window.TTCS_QUESTIONS_EXTRA = [
     lectureRef: "Bonus Module (GNU tar)",
     prompt: "In `tar`, which compression filter flag corresponds to **`.tar.gz` (`gzip`)**, **`.tar.bz2` (`bzip2`)**, and **`.tar.xz` (`xz`)** respectively?",
     options: [
-      "`-z` (gzip), `-j` (bzip2), `-J` (xz)",
       "`-f` (gzip), `-v` (bzip2), `-c` (xz)",
       "`-x` (gzip), `-t` (bzip2), `-C` (xz)",
-      "`-r` (gzip), `-R` (bzip2), `-p` (xz)"
+      "`-r` (gzip), `-R` (bzip2), `-p` (xz)",
+      "`-z` (gzip), `-j` (bzip2), `-J` (xz)"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`-f` specifies archive filename, `-v` verbose, `-c` create.",
-      "2": "`-x` extracts, `-t` lists, `-C` changes target directory.",
-      "3": "Those are not `tar` compression filters."
+      "0": "`-f` specifies archive filename, `-v` verbose, `-c` create.",
+      "1": "`-x` extracts, `-t` lists, `-C` changes target directory.",
+      "2": "Those are not `tar` compression filters."
     },
     explanation: "`tar` delegates compression to external filters via `-z` (`gzip`), `-j` (`bzip2`), and `-J` (`xz`).",
     revisionTip: "Review Module 12 Lesson 2 (`tar` flags)."
@@ -1009,9 +1009,9 @@ window.TTCS_QUESTIONS_EXTRA = [
     prompt: "Where must `\\usepackage{amsmath}` be placed in a valid `.tex` LaTeX file?",
     options: [
       "In the **preamble** (between `\\documentclass{...}` and `\\begin{document}`).",
-      "Inside `\\begin{document} ... \\end{document}` after `\\maketitle`.",
-      "After `\\end{document}` at the bottom of the file.",
-      "Inside inline math mode `$ ... $`."
+      "Inside the document body, between `\\begin{document}` and `\\maketitle`.",
+      "After `\\end{document}` at the bottom of the `.tex` source file.",
+      "Inside any inline math expression (`$ ... $`) where macros appear."
     ],
     correctIndex: 0,
     wrongReasons: {

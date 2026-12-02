@@ -9,16 +9,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 1)",
     prompt: "Which command moves file modifications from your **Working Directory** into Git's **Staging Area (Index)**?",
     options: [
-      "`git commit`",
       "`git add`",
+      "`git commit`",
       "`git push`",
       "`git status`"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`git commit` saves what is *already* in the Staging Area into the repository.",
-      "2": "`git push` uploads committed snapshots to a remote server.",
-      "3": "`git status` only inspects state without staging files."
+      "1": "`git commit` records what is already in the Staging Area into the repository.",
+      "2": "`git push` uploads committed snapshots to a remote repository.",
+      "3": "`git status` inspects repository state without staging files."
     },
     explanation: "`git add <file>` stages changes from the Working Directory into the Staging Area (Index) so the next `git commit` includes them.",
     revisionTip: "Review Module 11 Lesson 1 (Git's 3 Areas)."
@@ -58,16 +58,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 2)",
     prompt: "What is the purpose of a `.gitignore` file in a Git repository?",
     options: [
-      "To delete files from disk after `git commit`",
-      "To tell Git which untracked build artifacts/temporary files (e.g., `*.o`, `a.out`) to ignore so they aren't accidentally staged",
-      "To encrypt private keys before `git push`",
-      "To disable merge conflict checking"
+      "To remove compiled object files from disk after `git commit`",
+      "To encrypt SSH keys and credentials before running `git push`",
+      "To specify untracked file patterns that Git skips staging",
+      "To suppress merge conflict markers on tracked branch files"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "`.gitignore` never deletes files from your disk.",
-      "2": "`.gitignore` does not perform encryption.",
-      "3": "Tracked files still participate normally in merges."
+      "1": "`.gitignore` does not encrypt files or credentials.",
+      "3": "Tracked files still participate normally in merges and conflict detection."
     },
     explanation: "`.gitignore` lists glob patterns for untracked files (`*.o`, `a.out`, `build/`) that Git should skip in `git status` and `git add`.",
     revisionTip: "Review Module 11 Lesson 2 (.gitignore)."
@@ -81,16 +81,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 2.5)",
     prompt: "How does `git fetch origin` differ from `git pull origin main`?",
     options: [
-      "`git fetch` deletes local commits; `git pull` uploads them.",
-      "`git fetch` downloads remote commits into remote-tracking refs (`origin/main`) WITHOUT modifying your local branch or Working Directory, whereas `git pull` fetches AND immediately merges into your current branch.",
-      "`git pull` only checks status; `git fetch` merges.",
-      "They are exact aliases."
+      "`git fetch` removes local commits, while `git pull` uploads new commits to `origin`",
+      "`git pull` only checks remote branch status, while `git fetch` merges changes",
+      "`git fetch` and `git pull` are exact aliases that both update the working tree",
+      "`git fetch` updates `origin/*` refs only; `git pull` fetches and merges"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Uploading commits is `git push`; `fetch` never deletes local commits.",
-      "2": "Reversed: `fetch` downloads without merging, while `pull` = `fetch` + `merge`.",
-      "3": "Only `pull` performs an automatic merge/rebase step."
+      "0": "Uploading commits is `git push`; `git fetch` never deletes local commits.",
+      "1": "It is the reverse: `git fetch` downloads without merging, whereas `git pull` runs `fetch` plus `merge`.",
+      "2": "Only `git pull` performs an automatic merge or rebase into your checked-out branch."
     },
     explanation: "`git fetch` is completely safe to run anytime because it only updates `origin/*` tracking refs. `git pull` runs `git fetch` followed by `git merge` into your checked-out branch.",
     revisionTip: "Review Module 11 Lesson 4 (Remotes)."
@@ -130,16 +130,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 3.2)",
     prompt: "When does `git merge feature` perform a **fast-forward** instead of creating a new 3-way merge commit?",
     options: [
-      "Whenever `feature` has merge conflicts.",
-      "When the target branch (`main`) has had NO new commits since `feature` branched off, so Git simply moves `main`'s pointer forward to `feature`'s tip.",
-      "Only when `--no-ff` is passed.",
-      "When pushing to a remote fork."
+      "When `main` has no new commits since branching, so `main` moves forward",
+      "Whenever `feature` has overlapping line edits that cause merge conflicts",
+      "Only when `--no-ff` is passed to force a linear branch history update",
+      "Whenever `feature` is pushed to an upstream remote repository fork"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Conflicts only occur when two branches diverged and edited overlapping lines (3-way merge).",
-      "2": "`--no-ff` explicitly *forces* a merge commit instead of fast-forwarding.",
-      "3": "Fast-forward is a linear branch-pointer condition."
+      "1": "Merge conflicts only arise when two branches diverged and edited overlapping lines (requiring a 3-way merge).",
+      "2": "`--no-ff` explicitly forces Git to create a merge commit instead of fast-forwarding.",
+      "3": "Fast-forward depends on local branch ancestry, not whether you are pushing to a remote fork."
     },
     explanation: "If `main` is a direct ancestor of `feature` (no divergent commits on `main`), merging `feature` into `main` simply slides `main` forward (fast-forward).",
     revisionTip: "Review Module 11 Lesson 3 (Merging)."
@@ -153,16 +153,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 3.2)",
     prompt: "During `git merge`, a conflict produces `<<<<<<< HEAD`, `=======`, and `>>>>>>> feat`. What is the correct sequence to finish the merge?",
     options: [
-      "Run `git push --force` immediately.",
-      "Edit the file to choose the final code and remove ALL conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`), then run `git add <file>` and `git commit`.",
-      "Run `git init` to reset the markers.",
-      "Add the file to `.gitignore` and run `git fetch`."
+      "Run `git push --force` to overwrite the remote branch history immediately",
+      "Edit the file to remove markers, run `git add <file>`, then `git commit`",
+      "Run `git init` in the repository root to reset the conflict markers",
+      "Add the conflicted file path to `.gitignore` and run `git fetch`"
     ],
     correctIndex: 1,
     wrongReasons: {
-      "0": "Force-pushing does not resolve local conflict markers and is dangerous.",
-      "2": "`git init` does not resolve conflicts.",
-      "3": "`.gitignore` does not apply to tracked conflicted files."
+      "0": "Force-pushing does not resolve local conflict markers and can overwrite remote history.",
+      "2": "`git init` reinitializes metadata and does not resolve merge conflicts.",
+      "3": "`.gitignore` has no effect on already tracked conflicted files."
     },
     explanation: "To resolve a conflict: edit the file cleanly (deleting all 3 marker lines), stage the resolved file (`git add <file>`), and complete the merge commit (`git commit`).",
     revisionTip: "Review Module 11 Lesson 3 (Conflict Resolution)."
@@ -190,16 +190,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 11 (Pro Git Ch. 3)",
     prompt: "What does a **detached `HEAD`** mean in Git?",
     options: [
-      "The `.git/` directory has been deleted.",
-      "`HEAD` points directly to a specific commit hash rather than to a branch name—so new commits won't belong to any branch unless you create one (`git switch -c <name>`).",
-      "The remote `origin` server is offline.",
-      "Two branches have identical commit histories."
+      "The `.git/` metadata directory was deleted from the working tree",
+      "The remote `origin` server is unreachable over the network",
+      "`HEAD` points directly to a commit hash instead of a branch name",
+      "Two local branches currently share identical commit histories"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "If `.git/` is missing, Git reports 'not a git repository'.",
-      "2": "`HEAD` is purely local; remote availability doesn't detach `HEAD`.",
-      "3": "Identical branches still attach `HEAD` to the checked-out branch name."
+      "0": "If `.git/` is missing, Git reports 'not a git repository' rather than detached `HEAD`.",
+      "1": "`HEAD` is purely local; remote server availability does not detach `HEAD`.",
+      "3": "Two branches pointing to the same commit still keep `HEAD` attached to the checked-out branch name."
     },
     explanation: "Normally `HEAD` points symbolically to a branch (e.g., `main`). Checking out a raw commit hash detaches `HEAD` directly onto that commit.",
     revisionTip: "Review Module 11 Lesson 3 (Detached HEAD)."
@@ -246,15 +246,15 @@ window.TTCS_QUESTIONS_11_12 = [
     prompt: "Which `tar` command creates a **gzip-compressed** archive `lab.tar.gz` containing `src/`?",
     options: [
       "`tar -xzvf lab.tar.gz src/`",
-      "`tar -czvf lab.tar.gz src/`",
       "`tar -tf lab.tar.gz src/`",
-      "`tar -czfv lab.tar.gz src/`"
+      "`tar -czfv lab.tar.gz src/`",
+      "`tar -czvf lab.tar.gz src/`"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "`-x` extracts an archive rather than creating (`-c`) one.",
-      "2": "`-t` lists archive contents without creating or extracting.",
-      "3": "Putting `v` after `f` causes `tar` to treat `v` as the output filename!"
+      "1": "`-t` lists archive contents without creating or extracting.",
+      "2": "Putting `v` after `f` causes `tar` to treat `v` as the output filename."
     },
     explanation: "`-c` create, `-z` gzip compress, `-v` verbose, `-f` archive filename (always immediately preceding `lab.tar.gz`).",
     revisionTip: "Review Module 12 Lesson 2 (tar Flags)."
@@ -281,15 +281,15 @@ window.TTCS_QUESTIONS_11_12 = [
     prompt: "In `vim`, if you are in Insert mode and want to discard all edits and exit immediately without saving, what should you press/type?",
     options: [
       "`Ctrl-C` then `exit`",
-      "`Esc` then `:q!` and Enter",
       "`Esc` then `:wq` and Enter",
+      "`Esc` then `:q!` and Enter",
       "`:x` directly in Insert mode"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "`Ctrl-C` does not exit `vim`.",
-      "2": "`:wq` writes (saves) changes before quitting.",
-      "3": "Typing `:x` while in Insert mode literally types `:x` into the text file."
+      "0": "`Ctrl-C` interrupts commands in Normal mode and does not exit `vim`.",
+      "1": "`:wq` writes (saves) changes before quitting.",
+      "3": "Typing `:x` while in Insert mode inserts `:x` into the buffer."
     },
     explanation: "Press `Esc` to return to Normal mode, then `:q!` (quit force, discarding changes) + Enter.",
     revisionTip: "Review Module 12 Lesson 3 (Vim Modes)."
@@ -303,16 +303,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 12 (ssh-keygen(1))",
     prompt: "After running `ssh-keygen`, you get `id_ed25519` and `id_ed25519.pub`. Which statement is correct?",
     options: [
-      "Copy `id_ed25519` onto every server and keep `id_ed25519.pub` secret.",
-      "Keep `id_ed25519` (private key, mode `0600`) strictly on your client machine, and copy ONLY `id_ed25519.pub` (public key) to servers/GitHub.",
-      "Both files contain the unencrypted root password.",
-      "`id_ed25519.pub` expires after 24 hours."
+      "Keep `id_ed25519` private on your client; copy `id_ed25519.pub` to servers",
+      "Copy `id_ed25519` to remote servers and keep `id_ed25519.pub` secret locally",
+      "Both key files store the user's unencrypted `/etc/shadow` login password",
+      "The public key `id_ed25519.pub` expires automatically after 24 hours"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Never expose your private key `id_ed25519`!",
+      "1": "Never copy or expose your private key `id_ed25519` to remote servers.",
       "2": "SSH keys use asymmetric cryptography, not `/etc/shadow` passwords.",
-      "3": "SSH key pairs do not automatically expire after 24 hours."
+      "3": "Generated SSH key pairs do not automatically expire after 24 hours."
     },
     explanation: "Asymmetric SSH auth keeps the private key (`id_ed25519`) secret on your machine and distributes only the public `.pub` key into remote `authorized_keys`.",
     revisionTip: "Review Module 12 Lesson 1 (SSH Key Pairs)."
@@ -352,16 +352,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 12 (LaTeX)",
     prompt: "Where do `\\documentclass{article}` and `\\usepackage{amsmath}` go in a LaTeX `.tex` file, and which CLI tool compiles `report.tex` directly into `report.pdf`?",
     options: [
-      "Inside `\\begin{document}...\\end{document}`; compiled with `gcc`.",
-      "In the **preamble** (before `\\begin{document}`); compiled with `pdflatex report.tex`.",
-      "Inside `Makefile` only; compiled with `make -f report.tex`.",
-      "In `.gitignore`; compiled with `awk`."
+      "Inside `\\begin{document}...\\end{document}`; compiled with `gcc`",
+      "In the preamble before `\\begin{document}`; built with `pdflatex`",
+      "Inside a `Makefile` target only; compiled with `make -f report.tex`",
+      "Inside `.gitignore` rules; compiled directly into PDF with `awk`"
     ],
     correctIndex: 1,
     wrongReasons: {
-      "0": "`\\documentclass` and `\\usepackage` must appear in the preamble *before* `\\begin{document}`, and `gcc` compiles C, not LaTeX.",
-      "2": "`make` can invoke `pdflatex`, but `pdflatex` is the LaTeX compiler.",
-      "3": "`.gitignore` and `awk` do not compile LaTeX."
+      "0": "`\\documentclass` and `\\usepackage` must appear in the preamble before `\\begin{document}`, and `gcc` compiles C, not LaTeX.",
+      "2": "`make` can invoke `pdflatex`, but `pdflatex` is the actual LaTeX compiler.",
+      "3": "`.gitignore` and `awk` do not compile LaTeX source files."
     },
     explanation: "LaTeX places document class and package imports in the preamble before `\\begin{document}`, and `pdflatex report.tex` produces `report.pdf`.",
     revisionTip: "Review Module 12 Lesson 4 (LaTeX Structure)."
@@ -375,16 +375,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 12 (scp(1), tar(1), gzip(1))",
     prompt: "Why does `gzip myfolder/` fail unless combined with `tar`, and how do you securely copy `src/` recursively to a remote machine?",
     options: [
-      "`gzip` only compresses single data streams/files (so `tar` bundles directories first); use `scp -r src/ user@host:/dest/`.",
-      "`gzip` only compresses `.tex` files; use `telnet` to copy folders.",
-      "`tar` compresses files better than `gzip`; use `cp -r` across the Internet.",
-      "`scp` cannot copy directories."
+      "`gzip` only compresses `.tex` sources; use `telnet` to copy folders remotely",
+      "`tar` achieves higher compression than `gzip`; use `cp -r` across hosts",
+      "`gzip` handles directories natively, but `scp` cannot copy directories",
+      "`gzip` compresses single files only (`tar` bundles first); use `scp -r`"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`gzip` works on any byte stream/file, and `telnet` is an unencrypted terminal protocol, not recursive file copy.",
-      "2": "Plain `tar` bundles without compressing; `cp -r` works only on local/mounted paths.",
-      "3": "`scp -r` copies directories recursively over SSH."
+      "0": "`gzip` compresses any byte stream or single file, and `telnet` is an unencrypted terminal protocol rather than recursive file copy.",
+      "1": "Plain `tar` bundles files without compressing them, and `cp -r` only works on local or mounted paths.",
+      "2": "`gzip` requires an archive stream from `tar` for directories, whereas `scp -r` copies directories recursively over SSH."
     },
     explanation: "Unix separates bundling (`tar`) from stream compression (`gzip`), and `scp -r` copies directories securely over SSH.",
     revisionTip: "Review Module 12 Lessons 1 & 2."
@@ -412,16 +412,16 @@ window.TTCS_QUESTIONS_11_12 = [
     lectureRef: "Bonus Module 12 (tmux(1))",
     prompt: "You start a long build over `ssh` inside a `tmux` session, and your Wi-Fi disconnects. What happens to the build and how do you resume watching it?",
     options: [
-      "The build receives `SIGHUP` and dies immediately.",
-      "The `tmux` server keeps running in the background on the remote machine; after reconnecting via `ssh`, run `tmux attach` to reattach to the exact terminal session.",
-      "`tmux` automatically emails output via `anacron`.",
-      "You must reboot with `telinit 6`."
+      "The build process receives `SIGHUP` and terminates immediately",
+      "`tmux` persists remotely; reconnect and run `tmux attach`",
+      "`tmux` automatically emails build logs to the user via `anacron`",
+      "The build pauses until you reboot the server using `telinit 6`"
     ],
     correctIndex: 1,
     wrongReasons: {
-      "0": "Without `tmux` (or `nohup`/daemonization), a dropped SSH shell kills foreground jobs; `tmux` protects them.",
-      "2": "`anacron` is for periodic day-level jobs, not SSH multiplexers.",
-      "3": "Rebooting kills the running process!"
+      "0": "Without `tmux` (or `nohup`), dropping an SSH shell sends `SIGHUP` to foreground jobs; `tmux` protects them.",
+      "2": "`anacron` schedules periodic daily jobs, not SSH terminal multiplexers.",
+      "3": "Rebooting with `telinit 6` terminates the running build."
     },
     explanation: "`tmux` runs a persistent server holding virtual terminals/panes; `tmux attach` restores your exact session after an SSH drop.",
     revisionTip: "Review Module 12 Lesson 3 (tmux)."

@@ -65,6 +65,7 @@ window.TTCS_LESSONS_3_4 = [
     title: "Pipelines, Short-Circuit Lists, Jobs & History",
     readMinutes: 7,
     lectureRefs: "Lecture 3, Slides 7–11",
+    interactiveWidget: "shell-terminal-anim",
     intuition: "In Bash, commands are like LEGO bricks joined by different connectors: `|` builds an assembly line where two workers run side-by-side passing output down a conveyor belt; `;` runs workers one after another no matter what; `&&` and `||` act like smart relays controlled by the previous worker's green (`0`) or red (`!= 0`) exit light.",
     sections: [
       {
@@ -293,6 +294,7 @@ window.TTCS_LESSONS_3_4 = [
     title: "How Processes Talk: Shared Memory vs. Message Passing",
     readMinutes: 6,
     lectureRefs: "Lecture 4, Slides 9–13",
+    interactiveWidget: "process-lifecycle-anim",
     intuition: "Two coworkers in the same office can collaborate in two ways: either they both write onto the **same shared whiteboard** on the wall (Shared Memory—super fast, zero courier needed, though they must avoid writing over each other!), or they **mail envelopes** through the front desk (Message Passing—cleaner isolation and works even across separate buildings/networks).",
     sections: [
       {

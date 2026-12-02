@@ -229,6 +229,7 @@ window.TTCS_LESSONS_7_8 = [
     title: "Storage Hardware, Memory Hierarchy & Unix Block Devices",
     readMinutes: 6,
     lectureRefs: "Lecture 9, Slides 3–10",
+    interactiveWidget: "memory-hierarchy-anim",
     intuition: "Why don't we build computers out of 2 TB of CPU registers? Because speed costs money—and faster memory (SRAM/DRAM) is **volatile** (forgets everything when power drops). Computers stack storage in a pyramid: tiny, blazing-fast volatile cache/RAM at the top, backed by huge, cheap, non-volatile SSDs/HDDs below—exposed to Unix as numbered `/dev/*` block devices.",
     sections: [
       {

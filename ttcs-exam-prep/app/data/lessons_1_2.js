@@ -143,6 +143,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "Kernel Wake-Up, PID 1 & Traditional Runlevels",
     readMinutes: 5,
     lectureRefs: "Lecture 2, Slides 6–8",
+    interactiveWidget: "os-arch-layers-anim",
     intuition: "Once GRUB drops the kernel (`/boot/vmlinuz`) into RAM and jumps into it, the kernel acts like a building manager arriving before any tenants move in: it tests the electricity and plumbing (hardware), sets up security doors and accounting logs, and then hires exactly one head coordinator—process #1 (`/sbin/init`)—to open the rest of the services.",
     sections: [
       {
@@ -275,6 +276,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "Identity Badges in Unix: UID, GID & Set-UID Superpowers",
     readMinutes: 6,
     lectureRefs: "Lecture 2 (S14–S15), Lecture 3 (S14)",
+    interactiveWidget: "permissions-ownership-anim",
     intuition: "When you swipe into a university building, the security guard doesn't care about your first name—the turnstile checks the numeric ID encoded on your card. Inside the Linux kernel, usernames like `alex` don't exist for permission checks; the kernel checks integer badges called **UID** (User ID) and **GID** (Group ID). And occasionally, like borrowing a janitor's keycard just to empty one locked bin, `set-UID` lets a program temporarily wear its owner's badge.",
     sections: [
       {
@@ -332,6 +334,7 @@ window.TTCS_LESSONS_1_2 = [
     title: "Files, Inodes & The 7 Unix File Types",
     readMinutes: 6,
     lectureRefs: "Lecture 2 (S16–S17), Lecture 3 (S12–S13), Lecture 9 (S11)",
+    interactiveWidget: "fs-tree-explorer-anim",
     intuition: "Think of a library book versus its catalog card. The **inode** is the book's master record (who owns it, how big it is, who may read it, and which physical shelf blocks hold its pages). A **directory** is simply a two-column lookup table mapping a human-friendly name (`essay.txt`) to an inode number (`#4812`).",
     sections: [
       {

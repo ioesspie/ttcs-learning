@@ -9,14 +9,14 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 4–5",
     prompt: "In `cut(1)`, what is the default field delimiter for `-f`, and which flag skips lines that contain NO delimiter?",
     options: [
-      "Default delimiter is space (`' '`); `-n` skips lines without delimiters.",
       "Default delimiter is tab (`\\t`); `-s` skips lines without delimiters.",
+      "Default delimiter is space (`' '`); `-n` skips lines without delimiters.",
       "Default delimiter is colon (`:`); `-c` skips lines without delimiters.",
       "Default delimiter is comma (`,`); `-b` skips lines without delimiters."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Default delimiter in `cut` is `\\t` (tab), not space; `-n` prevents splitting multibyte chars.",
+      "1": "Default delimiter in `cut` is `\\t` (tab), not space; `-n` prevents splitting multibyte chars.",
       "2": "`:` must be passed explicitly (`-d :`); `-c` selects character positions.",
       "3": "`,` is not default; `-b` selects byte positions."
     },
@@ -58,16 +58,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 28",
     prompt: "In `awk`, what do the built-in variables `NF` and `NR` represent?",
     options: [
-      "`NF` = file name; `NR` = number of regex matches",
-      "`NF` = number of fields in the current line; `NR` = number of lines/records read so far",
-      "`NF` = new field separator; `NR` = next record",
-      "`NF` = number of files; `NR` = number of rows total in the file before reading begins"
+      "`NF` = current input file name; `NR` = number of regex matches on the line",
+      "`NF` = output field separator string; `NR` = byte offset of the next record",
+      "`NF` = fields in the current record; `NR` = records read so far",
+      "`NF` = total input files given; `NR` = total rows pre-counted in the file"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "`FILENAME` holds the input file name, not `NF`.",
-      "2": "`FS` holds the field separator, not `NF`.",
-      "3": "`NR` is a running counter of lines read so far, not precomputed total rows."
+      "0": "`FILENAME` holds the input file name, not `NF`, and `NR` counts records rather than regex matches.",
+      "1": "`OFS` holds the output field separator, and `NR` is a record counter, not a byte offset.",
+      "3": "`ARGC` relates to command arguments and `NR` is a running counter of lines read so far, not precomputed."
     },
     explanation: "Lecture 6, Slide 28: `NF` = number of fields in the current line; `NR` = number of lines read so far; `FILENAME` = name of the input file.",
     revisionTip: "Review Module 6 (awk Variables) and Lecture 6, Slide 28."
@@ -95,16 +95,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 7–9",
     prompt: "Given `seq 1 5` (lines `1`, `2`, `3`, `4`, `5`), what does `seq 1 5 | paste -s -d ':,\\n' -` output?",
     options: [
-      "`1:2,3` on line 1 and `4:5` on line 2",
-      "`1:2:3:4:5` on one line",
-      "Five lines each ending in `:`",
-      "`1,2:3` on line 1 and `4,5` on line 2"
+      "`1:2:3:4:5` joined onto a single line",
+      "Five separate lines, each ending in `:`",
+      "`1,2:3` on line 1 and `4,5` on line 2",
+      "`1:2,3` on line 1 and `4:5` on line 2"
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "That would happen with `-d :`, not cycling `':,\\n'`.",
-      "2": "`-s` serializes the input stream using the delimiter list cyclically.",
-      "3": "The first delimiter is `:`, the second is `,`, and the third is `\\n`."
+      "0": "That would happen with `-d :`, not cycling `':,\\n'`.",
+      "1": "`-s` serializes the input stream using the delimiter list cyclically rather than keeping five lines.",
+      "2": "The first delimiter is `:`, the second is `,`, and the third is `\\n`."
     },
     explanation: "`paste -s` joins all lines from stdin (`-`) into rows, cycling through the delimiter list `:`, `,`, `\\n`. So `1:2,3\\n4:5` (analogous to `ls | paste -s -d '\\t\\t\\n' -` on Lecture 6 Slide 9).",
     revisionTip: "Review Module 6 (paste) and Lecture 6, Slides 7–9."
@@ -130,16 +130,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 18–19",
     prompt: "What does `$ echo \"Billy goes home\" | tr -cs \"[A-Za-z]\" \"\\n\"` produce?",
     options: [
-      "Deletes all letters and prints spaces only.",
-      "Replaces every non-alphabetic sequence with a single newline, printing `Billy`, `goes`, `home` on separate lines.",
-      "Converts `Billy goes home` to uppercase.",
-      "Extracts printable strings from a binary file."
+      "Prints `Billy`, `goes`, `home` on separate lines by squeezing non-letters into `\\n`.",
+      "Deletes all alphabetic characters and squeezes spaces into a single blank line.",
+      "Converts `Billy goes home` to uppercase letters separated by single newline chars.",
+      "Extracts only printable ASCII characters while stripping every whitespace character."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`-c` complements `[A-Za-z]` (selecting non-letters), and `\"\\n\"` translates them to newlines rather than deleting letters.",
-      "2": "Uppercase conversion is `tr \"[a-z]\" \"[A-Z]\"`.",
-      "3": "Binary string extraction uses `tr -cd \"[:print:]\"` (Slide 19)."
+      "1": "`-c` complements `[A-Za-z]` (selecting non-letters), so letters are preserved and spaces become newlines.",
+      "2": "Uppercase conversion requires `tr \"[a-z]\" \"[A-Z]\"`; here only one character class is given.",
+      "3": "Binary string extraction uses `tr -cd \"[:print:]\"` (Slide 19), whereas `-cs` complements and squeezes."
     },
     explanation: "Lecture 6, Slide 19: `-c` complements `[A-Za-z]` (matches spaces/punctuation), translates them to `\\n`, and `-s` squeezes repeated `\\n` (from multiple spaces) into one newline, outputting one word per line.",
     revisionTip: "Review Module 6 (tr) and Lecture 6, Slides 18–19."
@@ -167,16 +167,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 23",
     prompt: "In `sed 's,^\\([A-Z][A-Za-z]*\\) \\([A-Z][A-Za-z]*\\),\\2 \\1,'`, why are `(` and `)` preceded by `\\` even though the expression is inside single quotes `'...'`?",
     options: [
-      "Because single quotes do not escape `(` and `)` from the shell.",
-      "Because in `sed`'s Basic Regular Expression (BRE) syntax, unescaped `(` `)` match literal parentheses, whereas `\\(` `\\)` define capture groups recalled by `\\1` and `\\2`.",
-      "Because `,` is used as the delimiter instead of `/`.",
-      "Because `\\(` anchors the match to the end of the line."
+      "Single quotes pass `(` and `)` to Bash subshells unless escaped with a backslash.",
+      "In `sed` BRE syntax, `\\(` `\\)` mark capture groups; unescaped `(` `)` match literals.",
+      "Using `,` instead of `/` as the `s` delimiter forces parentheses to be escaped.",
+      "The `\\(` and `\\)` tokens anchor the pattern to line start and end like `^` and `$`."
     ],
     correctIndex: 1,
     wrongReasons: {
       "0": "Single quotes DO protect all characters from shell interpretation (Erratum E-10).",
       "2": "Delimiter choice (`,` vs `/`) does not change BRE grouping syntax.",
-      "3": "End-of-line anchor is `$`."
+      "3": "Line anchors are `^` and `$`, not `\\(` and `\\)`."
     },
     explanation: "Correction to Slide 23 (Erratum E-10): single quotes already suppress shell interpretation; `\\(` and `\\)` are required by **BRE syntax** so `sed` treats them as capturing groups rather than literal `(` and `)` characters.",
     revisionTip: "Review Module 6 (sed BRE & Erratum E-10) and Lecture 6, Slide 23."
@@ -190,16 +190,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 6, Slide 12–13",
     prompt: "Given sorted files `f1` (`Ann 25`, `Alex 40`, `Paul 33` -> sorted: `Alex`, `Ann`, `Paul`) and `f2` (`Ann 4500`, `Paul 3000`), what does `join -a 1 f1 f2` output?",
     options: [
-      "Only `Ann 25 4500` and `Paul 33 3000`",
-      "`Alex 40`, `Ann 25 4500`, and `Paul 33 3000`",
-      "Only `Alex 40` (the unpaired line)",
-      "An error because `Alex` is missing from `f2`"
+      "Only matched lines: `Ann 25 4500`, `Paul 33 3000`",
+      "Only unpaired lines from `f1`: `Alex 40`",
+      "A join error because `Alex` is missing from `f2`",
+      "`Alex 40`, `Ann 25 4500`, and `Paul 33 3000`"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "Plain `join f1 f2` (without `-a 1`) prints only matched lines.",
-      "2": "`-v 1` prints only unpaired lines; `-a 1` prints matched lines PLUS unpaired lines from file 1.",
-      "3": "`join` handles missing keys cleanly (and expects sorted keys, Erratum E-09)."
+      "1": "`-v 1` prints only unpaired lines; `-a 1` prints matched lines PLUS unpaired lines from file 1.",
+      "2": "`join` handles missing keys cleanly (and expects sorted keys, Erratum E-09)."
     },
     explanation: "Lecture 6, Slide 12–13: `-a file_number` produces a line for each unpairable line in `file_number` in addition to joined lines (`join -a 1` keeps `Alex 40`). Always `sort` inputs on the join key first.",
     revisionTip: "Review Module 6 (join & Erratum E-09) and Lecture 6, Slides 12–13."
@@ -227,16 +227,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 7, Slide 6–7",
     prompt: "Inside `/etc/rc3.d/`, what do symbolic links starting with `S` vs `K` (plus 2 digits) indicate in System V init?",
     options: [
-      "`S` = stop service; `K` = keep service running",
-      "`S` = start/enable service in that runlevel; `K` = kill/disable service in that runlevel (executed in lexicographic order)",
-      "`S` = systemd unit; `K` = kernel module",
-      "`S` = single-user only; `K` = kernel panic"
+      "`S` = start service in that runlevel; `K` = stop/kill service in that runlevel",
+      "`S` = stop service during shutdown; `K` = keep service running across runlevels",
+      "`S` = systemd `.service` unit link; `K` = kernel module loaded during boot",
+      "`S` = single-user recovery script; `K` = kernel panic fallback handler"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`S` means Start and `K` means Kill (stop/disable).",
+      "1": "`S` means Start and `K` means Kill (stop/disable), not Keep.",
       "2": "These belong to System V `rc*.d` symlinks pointing to `/etc/init.d/`, not systemd units or kernel modules.",
-      "3": "Runlevel 3 is multi-user with networking."
+      "3": "Runlevel 3 is multi-user with networking; `S` and `K` control service start/stop order."
     },
     explanation: "Lecture 7, Slide 6: scripts in `/etc/rcN.d/` are symlinks to `/etc/init.d/` executed in **lexicographic order**; `K`+2 digits disables/stops and `S`+2 digits enables/starts.",
     revisionTip: "Review Module 7 (System V Interface) and Lecture 7, Slides 6–7."
@@ -276,15 +276,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 8, Slide 20",
     prompt: "What does the Unix/Linux **system clock** represent?",
     options: [
-      "The number of CPU cycles since BIOS POST",
-      "The number of seconds since 1 Jan 1970 00:00:00",
-      "The CMOS battery voltage level",
-      "The number of processes started by `init`"
+      "The count of CPU clock cycles since BIOS POST",
+      "The battery-backed CMOS RTC register value",
+      "The seconds elapsed since 1 Jan 1970 00:00:00",
+      "The number of processes spawned by `init`/PID 1"
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "System clock tracks calendar time via kernel timer interrupts, not raw CPU cycles.",
-      "2": "CMOS/RTC is the separate HW clock.",
+      "1": "CMOS/RTC is the separate hardware clock (`hwclock`), not the kernel system clock.",
       "3": "Process counts are unrelated to system time."
     },
     explanation: "Lecture 8, Slide 20: the system clock is a kernel component driven by timer interrupts, initialized at boot from the HW clock, representing seconds since the Unix epoch (`1 Jan 1970 00:00:00`).",
@@ -299,16 +299,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 8, Slide 4",
     prompt: "Why must a daemon change its current working directory to `/` (Step 2 of turning a program into a daemon)?",
     options: [
-      "So the daemon automatically gains `root` (`UID=0`) privileges.",
-      "So the daemon does not prevent a mounted filesystem (e.g., `/mnt/usb` or `/home`) from being unmounted (`umount`), and core dump location is well-defined.",
-      "Because `syslogd` ignores messages from processes outside `/`.",
-      "Because `stdin` can only be closed in `/`."
+      "So the daemon inherits `root` (`UID=0`) privileges from `/` directory ownership.",
+      "Because `syslogd` drops log messages from daemons whose CWD is outside `/`.",
+      "Because closing `stdin`, `stdout`, and `stderr` fails unless CWD is `/`.",
+      "So the daemon never blocks `umount` on a mounted filesystem, unlike `/home`."
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Changing CWD does not elevate UID.",
-      "2": "`syslogd` does not check CWD.",
-      "3": "File descriptors are closed independently of CWD."
+      "0": "Changing CWD with `chdir(\"/\")` does not elevate UID.",
+      "1": "`syslogd` does not check or restrict a daemon's CWD.",
+      "2": "File descriptors are closed independently of CWD."
     },
     explanation: "Lecture 8, Slide 4 explicitly explains: 'if the daemon's working directory were on a file system and the daemon continued to work there, that file system could not be unmounted (`umount`)' (and core files save in CWD).",
     revisionTip: "Review Module 7 (Daemonization Steps) and Lecture 8, Slide 4."
@@ -348,14 +348,14 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 8, Slide 21",
     prompt: "When you run `$ time sleep 5` on an otherwise idle Linux system, what approximate values will `real`, `user`, and `sys` report?",
     options: [
-      "`real ~ 5s`, `user ~ 5s`, `sys ~ 0s`",
       "`real ~ 5s`, `user ~ 0s`, `sys ~ 0s`",
+      "`real ~ 5s`, `user ~ 5s`, `sys ~ 0s`",
       "`real ~ 0s`, `user ~ 5s`, `sys ~ 0s`",
       "`real ~ 0s`, `user ~ 0s`, `sys ~ 5s`"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`sleep` blocks in the kernel waiting for a timer without burning user-space CPU cycles.",
+      "1": "`sleep` blocks in the kernel waiting for a timer without burning user-space CPU cycles.",
       "2": "Elapsed wall-clock time (`real`) is 5 seconds, not 0.",
       "3": "Sleeping does not consume 5 seconds of kernel CPU time (`sys`)."
     },
@@ -371,10 +371,10 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 8, Slide 15",
     prompt: "In Lecture 8 Slide 15, why does the professor write `0 4 8-14 * * test $(date +\\%u) -eq 6 && echo \"2nd Saturday\"` instead of simply `0 4 8-14 * 6 echo \"2nd Saturday\"`?",
     options: [
-      "Because `6` is invalid in the day-of-week field.",
-      "Because in `cron`, when BOTH day-of-month (`8-14`) and day-of-week (`6`) are restricted (non-`*`), cron triggers when **EITHER** matches (OR), not when both match (AND)! Also `%` must be escaped as `\\%` so cron doesn't turn it into a newline.",
-      "Because `crontab` cannot run `echo` without `test`.",
-      "Because `date +%u` returns 0 for Saturday."
+      "Because `6` is outside the valid `0-5` range in the `crontab` day-of-week field.",
+      "Because `cron` ORs non-`*` DOM and DOW fields instead of ANDing them together.",
+      "Because `crontab` disallows `echo` commands unless preceded by a `test` condition.",
+      "Because `date +%u` returns `0` for Saturday while `cron` starts weekdays at `1`."
     ],
     correctIndex: 1,
     wrongReasons: {
@@ -408,16 +408,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 8, Slide 13 & 15",
     prompt: "Why does `PATH=$HOME/bin:$PATH` fail in a `crontab` header, whereas `$HOME/bin/daily.job` works inside a `crontab` command line?",
     options: [
-      "Variable dereferencing does NOT work in `crontab` assignment lines (parsed literally by `crond`), whereas the command field is passed to `$SHELL` (e.g., `/bin/sh` or `/bin/bash`) which expands `$HOME`.",
-      "`crond` deletes `$HOME` before running commands.",
-      "`$PATH` is read-only in Linux.",
-      "Only `root` can use `$HOME` in `crontab`."
+      "`crond` unsets `$HOME` in the job environment before spawning any child command.",
+      "`$PATH` is marked read-only by `crond` after parsing `/etc/crontab` at startup.",
+      "Only `root`'s `crontab` permits `$HOME` expansion inside header assignments.",
+      "`crond` parses header assignments literally; `$SHELL` expands vars in commands."
     ],
-    correctIndex: 0,
+    correctIndex: 3,
     wrongReasons: {
-      "1": "`HOME` is initialized from `/etc/passwd` for cron jobs.",
-      "2": "`PATH` can be set literally in crontab (e.g., `PATH=/home/u/bin:/usr/bin:/bin`).",
-      "3": "Any user's crontab commands run under `$SHELL`."
+      "0": "`HOME` is initialized from `/etc/passwd` for cron jobs.",
+      "1": "`PATH` can be set literally in crontab (e.g., `PATH=/home/u/bin:/usr/bin:/bin`).",
+      "2": "Any user's crontab commands run under `$SHELL`, while no user gets variable expansion in header lines."
     },
     explanation: "Lecture 8, Slide 13 notes `crond` does not expand variables in `NAME=VALUE` lines (`PATH=$HOME/bin:$PATH` becomes literal `$HOME`), while Slide 14–15 shows commands are executed by `/bin/sh` or `$SHELL`, which expands `$HOME` at runtime.",
     revisionTip: "Review Module 7 (crontab Environment) and Lecture 8, Slides 13–15."
@@ -445,15 +445,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 9, Slide 4",
     prompt: "In a multi-platter hard disk drive (HDD), what is a **cylinder**?",
     options: [
-      "A single sector on platter 0",
-      "The set of tracks located at the same radial distance from the spindle across all platters",
-      "The motor spinning the spindle",
-      "The cache chip inside the disk controller"
+      "A single 512-byte sector located on the outermost track of platter 0",
+      "The set of tracks at the same radius from the spindle across all platters",
+      "The central spindle motor shaft that rotates all stacked magnetic platters",
+      "The DRAM cache chip mounted on the disk controller PCB for buffering reads"
     ],
     correctIndex: 1,
     wrongReasons: {
-      "0": "A sector is a subdivision of a single track.",
-      "2": "The spindle is the central axis, not a cylinder of data.",
+      "0": "A sector is a subdivision of a single track on one surface.",
+      "2": "The spindle is the rotating central axis, not a cylinder of data.",
       "3": "The disk controller handles logical interaction, not 3D track geometry."
     },
     explanation: "Lecture 9, Slide 4: a platter's surface is divided into tracks (each divided into sectors), and across multiple platters 'the set of tracks at the same distance from the spindle forms a **cylinder**'.",
@@ -498,16 +498,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 9, Slide 20",
     prompt: "How does `tmpfs` differ from a traditional RAM disk?",
     options: [
-      "`tmpfs` is non-volatile and survives reboots.",
-      "`tmpfs` has high-level FS abstractions (files/directories) directly in RAM and can use swap space, whereas a RAM disk is a virtual block device organized like an HDD.",
-      "`tmpfs` requires a physical `/dev/sda` block device argument in `mount`.",
-      "`tmpfs` is slower than magnetic tape."
+      "`tmpfs` is non-volatile and preserves files across clean system reboots.",
+      "`tmpfs` requires an explicit `/dev/ram0` block device argument in `mount`.",
+      "`tmpfs` provides FS abstractions directly in RAM/swap, not a block device.",
+      "`tmpfs` acts as a fixed-size block device formatted with `mkfs.ext4` first."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "`tmpfs` is volatile: contents are lost on `umount`, reboot, or power failure.",
-      "2": "Lecture 9 Slide 20 explicitly notes there is no block device argument (`mount -t tmpfs ramfs /mnt -o size=1g`).",
-      "3": "`tmpfs` lives in RAM (primary/fast memory), vastly faster than tape."
+      "1": "Lecture 9 Slide 20 explicitly notes there is no block device argument (`mount -t tmpfs ramfs /mnt -o size=1g`).",
+      "3": "Formatting a virtual block device with `mkfs` describes a RAM disk, whereas `tmpfs` needs no block device or `mkfs`."
     },
     explanation: "Lecture 9, Slide 20: `tmpfs` is a volatile FS in RAM that provides FS abstractions directly, benefits from swap space (avoiding fixed OOM limits), and is NOT a block-level RAM disk.",
     revisionTip: "Review Module 8 (tmpfs) and Lecture 9, Slide 20."
@@ -536,15 +536,15 @@ window.TTCS_QUESTIONS_6_10 = [
     prompt: "In `/etc/fstab`, what values must field 6 (`fs_passno`) take for (1) the root `/` filesystem, (2) `/home` local ext4 partition, and (3) a remote NFS mount?",
     options: [
       "`0`, `1`, `2`",
-      "`1`, `2`, `0`",
       "`2`, `1`, `0`",
-      "`1`, `1`, `1`"
+      "`1`, `1`, `1`",
+      "`1`, `2`, `0`"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "`0` disables `fsck` at boot, so `/` would never be checked first.",
-      "2": "Root `/` must be checked first (`1`) before other local filesystems (`2`).",
-      "3": "Remote NFS mounts should not be `fsck`'d by the client at boot (`0`)."
+      "1": "Root `/` must be checked first (`1`) before other local filesystems (`2`).",
+      "2": "Remote NFS mounts should not be `fsck`'d by the client at boot (`0`)."
     },
     explanation: "Lecture 9, Slide 15: `fs_passno` controls `fsck` order at boot: `1` for root `/`, `2` for other local mount points, `0` to skip `fsck` (default, standard for remote FSs like NFS).",
     revisionTip: "Review Module 8 (/etc/fstab Fields) and Lecture 9, Slides 14–15."
@@ -570,16 +570,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 9, Slide 24–26",
     prompt: "Which pseudo-filesystem exposes `/proc/[pid]/` per-process state, `/proc/cpuinfo`, `/proc/meminfo`, and `/proc/mounts`, versus the structured device/driver/module tree (`/sys/block`, `/sys/devices`, `/sys/module`)?",
     options: [
-      "`sysfs` for per-process info; `procfs` for `/sys/block`",
-      "`procfs` (`/proc`) for process & system runtime stats; `sysfs` (`/sys`) for device/kernel module/cgroups hierarchy",
-      "`tmpfs` for both",
-      "`ext4` for `/proc` and `nfs` for `/sys`"
+      "`procfs` (`/proc`) for processes & stats; `sysfs` (`/sys`) for devices & modules",
+      "`sysfs` (`/sys`) for per-process stats; `procfs` (`/proc`) for `/sys/block` tree",
+      "`tmpfs` (`/tmp`) for both process tables and hardware device/module hierarchies",
+      "`ext4` for `/proc` runtime metrics and `nfs` for `/sys` kernel driver trees"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "They are reversed: `/proc` is `procfs` and `/sys` is `sysfs`.",
+      "1": "They are reversed: `/proc` is `procfs` and `/sys` is `sysfs`.",
       "2": "`tmpfs` is a volatile RAM file store, not a kernel-interface pseudo-FS.",
-      "3": "`ext4` and `nfs` are disk and network filesystems."
+      "3": "`ext4` and `nfs` are disk and network filesystems, not pseudo-filesystems."
     },
     explanation: "Lecture 9, Slides 24–26: `procfs` (`/proc`) exposes processes (`/proc/[pid]`) and runtime kernel metrics (`meminfo`, `cpuinfo`, `loadavg`, `mounts`); `sysfs` (`/sys`) exports device trees, block symlinks, `fs/cgroup`, `kernel/mm`, and `module`.",
     revisionTip: "Review Module 8 (procfs & sysfs) and Lecture 9, Slides 24–26."
@@ -593,15 +593,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 9, Slide 17–19",
     prompt: "In a journaling filesystem (`ext4`, `xfs`), when is a metadata update considered **committed**, and how does crash recovery avoid a slow full-disk `fsck`?",
     options: [
-      "It is committed only after all random disk blocks are overwritten; on crash `fsck` scans every inode.",
-      "It is committed as soon as the transaction is written sequentially to the **journal/log**; on a crash, only pending transactions in the log are replayed to restore metadata consistency quickly.",
-      "Transactions are stored in `tmpfs` and lost on crash.",
-      "Journaling filesystems convert all metadata into `lost+found` entries at boot."
+      "Committed only after all data blocks overwrite in place; crash recovery scans every inode.",
+      "Committed in volatile `tmpfs` buffers; crash recovery discards all pending metadata edits.",
+      "Committed once written sequentially to the journal; crash recovery replays only log entries.",
+      "Committed when moved to `lost+found`; crash recovery rebuilds the superblock from backups."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "Scanning every inode is precisely the slow non-journaling `fsck` problem that journaling solves.",
-      "2": "Journals reside on non-volatile storage (disk partition or dedicated device), not volatile `tmpfs`.",
+      "1": "Journals reside on non-volatile storage (disk partition or dedicated device), not volatile `tmpfs`.",
       "3": "`lost+found` is used by `fsck` for orphaned inodes after FS inconsistencies, not normal journal replay."
     },
     explanation: "Lecture 9, Slide 19: metadata updates are written sequentially as transactions to the journal (committed once in the log), then applied asynchronously to main FS structures and retired. After a crash, replaying only remaining log entries yields fast recovery and eliminates metadata inconsistencies.",
@@ -634,16 +634,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 9, Slide 23",
     prompt: "In Network File System (NFS), what are **marshalling** and **unmarshalling**, and which formats are used?",
     options: [
-      "Compressing disk sectors using `split` and `tar`.",
-      "Converting RPC call parameters and operation results between local host data representations and a platform-independent network format (`XDR`, `ASN.1`) and back.",
-      "Attaching a loop device to `/dev/loop0` via `losetup`.",
-      "Running `fsck` over `/proc/mounts`."
+      "Splitting and archiving disk blocks with `split` and `tar` over TCP",
+      "Attaching remote disk image files to `/dev/loop0` using `losetup`",
+      "Running parallel `fsck` passes over `/proc/mounts` during NFS mount",
+      "Converting RPC args/results to/from `XDR` or `ASN.1` network format"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "File splitting/archiving is unrelated to RPC serialization.",
-      "2": "`losetup` binds local image files to loop block devices.",
-      "3": "`/proc/mounts` is local kernel mount state."
+      "0": "File splitting/archiving is unrelated to RPC parameter serialization.",
+      "1": "`losetup` binds local image files to loop block devices.",
+      "2": "`/proc/mounts` is local kernel mount state, unrelated to RPC encoding."
     },
     explanation: "Lecture 9, Slide 23: NFS uses RPC; the stub client/server convert call parameters and return values between local machine format and network format (`XDR`, `ASN.1`) and back via **marshalling/unmarshalling**.",
     revisionTip: "Review Module 8 (NFS / RPC) and Lecture 9, Slide 23."
@@ -671,16 +671,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 3",
     prompt: "What is the key structural difference between a **static** executable and a **dynamic** executable?",
     options: [
-      "A static executable cannot be debugged with `gdb`.",
-      "A static executable bundles all object files and libraries inside the executable binary itself, whereas a dynamic executable stores its own code/data plus stubs and keeps libraries in separate files.",
-      "A dynamic executable is created with `ar -r`.",
-      "A static executable runs only at compile time."
+      "Static binaries strip symbol tables so `gdb` cannot attach or set breakpoints.",
+      "Static bundles all library code inside itself; dynamic links `.so` at load/run.",
+      "Dynamic executables are `.a` archives packed by `ar -r` before linking `a.out`.",
+      "Static binaries resolve library calls at compile time and cannot read `stdin`."
     ],
     correctIndex: 1,
     wrongReasons: {
       "0": "Static executables compiled with `-g` can be debugged in `gdb`.",
       "2": "`ar -r` creates a static library archive (`.a`), not a dynamic executable.",
-      "3": "Both static and dynamic executables are executed at run time."
+      "3": "Both static and dynamic executables run normally and use standard I/O at run time."
     },
     explanation: "Lecture 10, Slide 3: static executables embed all objects and libraries inside the final binary; dynamic executables contain their own code/data + stubs and reference separate shared library files.",
     revisionTip: "Review Module 9 (Static vs Dynamic Executables) and Lecture 10, Slide 3."
@@ -720,15 +720,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 15–16",
     prompt: "In `gdb`, what is the difference between a **breakpoint** and a **watchpoint**, and which command advances to the next instruction/line after stopping?",
     options: [
-      "A breakpoint stops at a code location/symbol; a watchpoint stops when a variable/memory condition changes; `next` steps to the next line.",
-      "A breakpoint inspects variables; a watchpoint compiles with `-g`; `run` steps one line.",
-      "Both mean the same thing; `quit` advances one line.",
-      "A watchpoint prints the stack trace; `continue` exits `gdb`."
+      "Breakpoint inspects variables; watchpoint compiles with `-g`; `run` steps one line.",
+      "Breakpoint pauses on signals; watchpoint logs stdout; `quit` advances one source line.",
+      "Breakpoint stops at code/symbol; watchpoint triggers on value change; `next` steps.",
+      "Breakpoint dumps registers; watchpoint prints stack frames; `continue` exits `gdb`."
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     wrongReasons: {
-      "1": "`run` starts execution from the beginning, not single-stepping.",
-      "2": "`quit` exits `gdb`.",
+      "0": "`run` starts execution from the beginning, not single-stepping.",
+      "1": "`quit` exits `gdb`; `break` and `watch` halt execution on code vs data conditions.",
       "3": "Stack trace is `backtrace`; `continue` resumes until the next stop/exit."
     },
     explanation: "Lecture 10, Slides 15–16: `break` stops at a symbol/line/instruction; `watch` stops when a specified variable/memory condition occurs; `next` executes the next source line.",
@@ -743,16 +743,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 4–5",
     prompt: "How does **run-time** dynamic dependency resolution differ from **load-time** resolution?",
     options: [
-      "Load-time resolution uses `.a` archives; run-time resolution copies `.o` files into `a.out`.",
-      "Load-time resolution locates and loads ALL required libraries before execution starts; run-time resolution loads only strictly needed startup libraries and resolves others on demand when first called during execution.",
-      "Run-time resolution never aborts if a library is missing.",
-      "Load-time resolution only runs in `gdb`."
+      "Load-time links `.a` archives into `a.out`; run-time injects `.o` files into RAM.",
+      "Run-time resolution ignores missing `.so` libraries and skips calls silently.",
+      "Load-time resolution runs only inside `gdb`; production runs always defer to `dlopen`.",
+      "Load-time loads all libraries upfront; run-time resolves needed ones lazily on call."
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "Both load-time and run-time resolution apply to dynamic executables using shared libraries.",
-      "2": "Lecture 10 Slide 5 step 4 explicitly notes that if a required library is missing at run time, execution is aborted.",
-      "3": "The OS dynamic loader handles load-time linking for normal runs."
+      "1": "Lecture 10 Slide 5 step 4 explicitly notes that if a required library is missing at run time, execution is aborted.",
+      "2": "The OS dynamic loader handles load-time linking for normal program launches."
     },
     explanation: "Lecture 10, Slides 4–5: load-time loads all referenced libraries before starting; run-time (lazy/on-demand) pauses during execution when a library function is needed, loads that library, and resumes.",
     revisionTip: "Review Module 9 (Load-Time vs Run-Time) and Lecture 10, Slides 4–5."
@@ -780,16 +780,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 21–22",
     prompt: "In a `Makefile` rule:\n```makefile\napp: main.o utils.o\n\t$(CC) -o $@ $^\n```\nWhat do `$@`, `$^`, and `$<` evaluate to for this rule?",
     options: [
-      "`$@` = `main.o utils.o`, `$^` = `app`, `$<` = `utils.o`",
       "`$@` = `app`, `$^` = `main.o utils.o`, `$<` = `main.o`",
+      "`$@` = `main.o utils.o`, `$^` = `app`, `$<` = `utils.o`",
       "`$@` = `main.o`, `$^` = `app`, `$<` = `main.o utils.o`",
-      "`$@` = `cc`, `$^` = `main.o`, `$<` = `app`"
+      "`$@` = `$(CC)`, `$^` = `main.o`, `$<` = `app utils.o`"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`$@` is the target (LHS), not the dependencies.",
+      "1": "`$@` is the target (LHS), not the dependencies.",
       "2": "`$^` expands to ALL dependencies, not the target.",
-      "3": "`$(CC)` is the compiler variable, not `$@`."
+      "3": "`$(CC)` is the compiler variable, not `$@`, and `$<` is the first prerequisite."
     },
     explanation: "Lecture 10, Slide 21: `$@` = current target (`app`), `$^` = all dependencies (`main.o utils.o`), `$<` = first dependency (`main.o`).",
     revisionTip: "Review Module 9 (Makefile Variables) and Lecture 10, Slide 21."
@@ -829,15 +829,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 14 & 19",
     prompt: "Which statement accurately corrects two common traps in Lecture 10 regarding `gcc` optimization and `make` default targets?",
     options: [
-      "`gcc` defaults to `-O2`, and `make` always searches for `all` anywhere in the Makefile.",
-      "`gcc` actually defaults to `-O0` (no optimization), and `make` always executes the **first** target in the Makefile by default (`all` runs by default only when placed first).",
-      "`gcc` defaults to `-g`, and `make` always runs `clean` first.",
-      "`gcc` defaults to `-O3`, and `make` runs all targets alphabetically."
+      "`gcc` defaults to `-O2`, and `make` searches the whole Makefile for a target named `all`.",
+      "`gcc` defaults to `-g`, and `make` automatically executes `clean` first if present.",
+      "`gcc` defaults to `-O0` (no optimization), and `make` runs the first target by default.",
+      "`gcc` defaults to `-O3`, and `make` executes all targets in alphabetical order."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "That repeats the exact slide inaccuracies (Erratum E-15).",
-      "2": "`-g` must be requested explicitly; `clean` is never the default unless placed first.",
+      "1": "`-g` must be requested explicitly; `clean` is never the default unless placed first.",
       "3": "Neither `-O3` nor alphabetical execution is true."
     },
     explanation: "Erratum E-15: despite Slide 14 claiming `-O2` is default, `gcc`/`clang` default to **`-O0`**. And despite Slide 19's phrasing, GNU `make` always executes the **first non-dot target** in the file (`all` is standard convention placed at the top).",
@@ -852,15 +852,15 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 10, Slide 10–12",
     prompt: "What happens if you run `gcc hello.c -l m` (with a space between `-l` and `m`) or forget `-fpic`/`-fPIC` when building a shared library `.so`?",
     options: [
-      "`gcc` accepts `-l m` silently and `-fPIC` is only for static `.a` archives.",
-      "In `-l m`, `gcc` tries to open a file literally named `m` (must be `-lm` with NO space); building a `.so` without `-fPIC` fails on modern x86_64 linkers because shared objects need position-independent code.",
-      "`-lm` links `libmain.so`.",
-      "`ldconfig` automatically adds `-fPIC`."
+      "`gcc` accepts `-l m` cleanly, and `-fPIC` is required only for static `.a` archives.",
+      "`-l m` looks for a file named `m` (needs `-lm`); missing `-fPIC` breaks `.so` linking.",
+      "`-lm` links `libmain.so`, while omitting `-fPIC` silently builds a static binary.",
+      "`ldconfig` automatically injects `-fPIC` and normalizes `-l m` during linking."
     ],
     correctIndex: 1,
     wrongReasons: {
       "0": "Lecture 10 Slide 10 stresses `-lname (no spaces!)`, and `-fPIC` is for shared `.so` objects, not `.a`.",
-      "2": "`-lm` links `libm.a` or `libm.so` (the math library).",
+      "2": "`-lm` links `libm.a` or `libm.so` (the math library), and missing `-fPIC` fails linking on x86_64.",
       "3": "`ldconfig` updates the runtime library cache, not compiler flags."
     },
     explanation: "Lecture 10, Slides 10 & 12: external libraries use `-lname` with **no space** (mapping to `libname.a`/`libname.so`), and shared library object files must be compiled with `-fpic`/`-fPIC` before `gcc -shared`.",
@@ -889,16 +889,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 11, Slide 6–7",
     prompt: "How does the 4-layer DoD/Internet protocol model collapse the 7 layers of the OSI model?",
     options: [
-      "Combines Network + Transport into one layer; keeps Session/Presentation separate.",
-      "Combines Physical + Data Link into **Link**; combines Session + Presentation + Application into **Application** (keeping Internet/Network and Transport).",
-      "Drops Physical and Network completely.",
-      "Combines all 7 layers into TCP."
+      "Merges Physical+Data Link into Link and Session+Presentation+App into Application",
+      "Combines Network and Transport into Internet while keeping Session and Presentation",
+      "Drops Physical and Data Link layers entirely and merges Network into Transport",
+      "Collapses all 7 OSI layers directly into TCP and IP without an Application layer"
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Internet (Network) and Transport remain two distinct layers in the 4-layer DoD model.",
+      "1": "Internet (Network) and Transport remain two distinct layers in the 4-layer DoD model.",
       "2": "Link covers Physical + Data Link, and Internet covers Network.",
-      "3": "TCP is only one Transport-layer protocol."
+      "3": "Application remains its own layer above Transport in the DoD model."
     },
     explanation: "Lecture 11, Slide 6: DoD merges Physical + Data Link into `link`, keeps `internet` (Network) and `transport`, and merges Session + Presentation + Application into `application`.",
     revisionTip: "Review Module 10 (OSI vs DoD Model) and Lecture 11, Slide 6."
@@ -938,16 +938,17 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 11, Slide 8",
     prompt: "How many bits long are IPv4 and IPv6 addresses, respectively?",
     options: [
+      "8 bits and 32 bits",
       "16 bits and 64 bits",
       "32 bits and 128 bits",
-      "64 bits and 256 bits",
-      "8 bits and 32 bits"
+      "64 bits and 256 bits"
     ],
-    correctIndex: 1,
+    preserveOptionOrder: true,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "16 bits is a TCP/UDP port number width, not IPv4.",
-      "2": "IPv6 is 128 bits, not 256.",
-      "3": "Each octet of IPv4 is 8 bits, making 4 octets = 32 bits total."
+      "0": "Each octet of IPv4 is 8 bits, making 4 octets = 32 bits total.",
+      "1": "16 bits is a TCP/UDP port number width, not IPv4.",
+      "3": "IPv6 is 128 bits, not 256."
     },
     explanation: "Lecture 11, Slide 8: IPv4 (RFC 791) uses **32 bits** (4 bytes `0.0.0.0`–`255.255.255.255`); IPv6 uses **128 bits**.",
     revisionTip: "Review Module 10 (Internet Protocol) and Lecture 11, Slide 8."
@@ -961,16 +962,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 11, Slide 13–14",
     prompt: "Which statement accurately contrasts TCP sockets and UDP sockets?",
     options: [
-      "TCP preserves individual message boundaries; UDP exposes an unstructured byte stream.",
-      "TCP guarantees reliable, in-order delivery with **byte-stream** semantics (like a pipe); UDP sends **datagrams** without delivery/order guarantees and reads one whole message at a time.",
-      "UDP automatically retransmits lost datagrams; TCP does not.",
-      "Both TCP and UDP require a persistent connection before sending data."
+      "TCP preserves message boundaries; UDP exposes an unstructured, reliable byte stream.",
+      "TCP gives a reliable ordered byte stream; UDP sends unreliable discrete datagrams.",
+      "UDP automatically retransmits dropped packets; TCP leaves recovery to the caller.",
+      "Both TCP and UDP establish a persistent 3-way handshake before sending any bytes."
     ],
     correctIndex: 1,
     wrongReasons: {
       "0": "Reversed: TCP is a byte stream; UDP preserves datagram (message) boundaries.",
       "2": "Only TCP automatically retransmits lost/corrupted packets.",
-      "3": "UDP is connectionless."
+      "3": "UDP is connectionless and does not perform a 3-way handshake."
     },
     explanation: "Lecture 11, Slides 13–14: TCP guarantees ordered, reliable delivery with **byte-stream** semantics (bytes are read, not whole messages); UDP has no delivery/order guarantees and reads one whole **datagram** at a time.",
     revisionTip: "Review Module 10 (TCP vs UDP Sockets) and Lecture 11, Slides 13–14."
@@ -1014,10 +1015,10 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 11, Slide 12",
     prompt: "In `<TCP, 192.168.1.6:4444, 193.226.51.6:80>`, what do `4444` and `80` identify?",
     options: [
-      "`4444` is the server service port; `80` is the client PID.",
-      "`4444` is the client port identifying the client process; `80` is the well-known server port identifying the HTTP service.",
-      "Both are hardware MAC addresses.",
-      "Both are `/etc/hosts` line numbers."
+      "`4444` is the server service port; `80` is the client process PID.",
+      "`4444` is the client ephemeral port; `80` is the HTTP server port.",
+      "Both numbers are 16-bit Ethernet MAC identifiers assigned by ARP.",
+      "Both numbers are line offsets inside `/etc/hosts` and `/etc/inetd`."
     ],
     correctIndex: 1,
     wrongReasons: {
@@ -1038,15 +1039,15 @@ window.TTCS_QUESTIONS_6_10 = [
     prompt: "According to Lecture 11 Slide 7, which OSI layers do **RPC** and **XDR / ASN.1** belong to respectively?",
     options: [
       "Network (L3) and Data Link (L2)",
-      "Session (L5) and Presentation (L6)",
       "Transport (L4) and Application (L7)",
-      "Physical (L1) and Transport (L4)"
+      "Physical (L1) and Transport (L4)",
+      "Session (L5) and Presentation (L6)"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "L3 is IP and L2 is Ethernet/Token Ring/ATM/Wireless.",
-      "2": "L4 is TCP/UDP/SCTP and L7 is DNS/SMTP/HTTP/FTP/SSH.",
-      "3": "L1 is physical medium; L4 is transport."
+      "1": "L4 is TCP/UDP/SCTP and L7 is DNS/SMTP/HTTP/FTP/SSH.",
+      "2": "L1 is physical medium; L4 is transport."
     },
     explanation: "Lecture 11, Slide 7 explicitly classifies: Data Link (Ethernet, Token Ring, ATM, Wireless), Network (IP), Transport (TCP, UDP, SCTP), **Session (`RPC`)**, **Presentation (`XDR`, `ASN.1`, encryption, compression)**, Application (DNS, SMTP, HTTP, FTP, SSH).",
     revisionTip: "Review Module 10 (Protocol Examples) and Lecture 11, Slide 7."
@@ -1074,16 +1075,16 @@ window.TTCS_QUESTIONS_6_10 = [
     lectureRef: "Lecture 11, Slide 9–10",
     prompt: "Which statement accurately assigns routing vs reliability AND describes real DNS architecture?",
     options: [
-      "**TCP** routes packets around failed routers, **IP** retransmits lost packets, and DNS is stored on one central server.",
-      "**IP** handles packet routing across intermediate machines, **TCP** handles segmentation/retransmission/ordering/congestion control, and **DNS** is a **distributed, hierarchical** database anchored at root name servers.",
-      "**IP** guarantees in-order delivery and **UDP** routes around congestion.",
-      "DNS maps MAC addresses to `/etc/services` ports."
+      "`IP` routes packets; `TCP` handles ordering/retransmission; `DNS` is hierarchical.",
+      "`TCP` routes around failed links; `IP` retransmits drops; `DNS` uses one root server.",
+      "`IP` guarantees in-order delivery; `UDP` handles congestion; `DNS` runs inside `ARP`.",
+      "`DNS` maps MAC addresses to `/etc/services` ports without caching or hierarchy."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Swaps TCP and IP responsibilities and misstates DNS as a single server (Erratum E-16).",
-      "2": "IP is best-effort (no order guarantee); UDP has no congestion control.",
-      "3": "DNS maps hostnames (`fmi.unibuc.ro`) to IP addresses (`193.226.51.6`)."
+      "1": "Swaps TCP and IP responsibilities and misstates DNS as a single server (Erratum E-16).",
+      "2": "IP is best-effort (no order guarantee); UDP has no congestion control; ARP resolves IP-to-MAC.",
+      "3": "DNS maps hostnames (`fmi.unibuc.ro`) to IP addresses (`193.226.51.6`) via a distributed hierarchy."
     },
     explanation: "Lecture 11, Slide 9 distinguishes IP (packet routing over alternative paths) from TCP (segmentation, ordering, retransmission, congestion control). Slide 10 describes root name servers & name servers—technically a **distributed hierarchy** rather than a single central machine.",
     revisionTip: "Review Module 10 (TCP/IP & DNS) and Lecture 11, Slides 9–10."

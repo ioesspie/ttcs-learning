@@ -1815,6 +1815,474 @@ Final x after  : ${preAfter}</pre>
     render();
   }
 
+  // 24. os-arch-layers-anim (M1-L3)
+  function osArchLayersAnim(container) {
+    const scenarios = [
+      {
+        label: "open(\"/etc/passwd\")",
+        steps: [
+          { tier: "app", msg: "1. User App (`cat`) runs in Ring 3 and invokes C library `open(\"/etc/passwd\", O_RDONLY)`." },
+          { tier: "sys", msg: "2. Standard library (`libc`) triggers CPU `syscall` trap across Ring 3 -> Ring 0 boundary." },
+          { tier: "kern", msg: "3. Kernel VFS + Protection subsystems verify R/EUID permissions and inode #." },
+          { tier: "hw", msg: "4. Disk controller DMA fetches inode/data blocks from `/dev/sda` into kernel page cache." },
+          { tier: "app", msg: "5. Kernel returns FD `3` back across syscall boundary to `cat` in User Space!" }
+        ]
+      },
+      {
+        label: "fork() + execve()",
+        steps: [
+          { tier: "app", msg: "1. Interactive shell (`/bin/bash`, Ring 3) runs an external command (`ls`)." },
+          { tier: "sys", msg: "2. Shell invokes `fork()` syscall to ask Kernel Process Control to clone itself." },
+          { tier: "kern", msg: "3. Kernel Process + Memory subsystems allocate new PID, copy-on-write page tables, and `execve(\"/bin/ls\")`." },
+          { tier: "hw", msg: "4. CPU schedules the new PID on a core, executing `/bin/ls` machine instructions." },
+          { tier: "app", msg: "5. Child exits; `SIGCHLD` notifies parent `bash`, which prints `$` prompt again." }
+        ]
+      },
+      {
+        label: "telinit 3 (Runlevel)",
+        steps: [
+          { tier: "sys", msg: "1. Admin runs `telinit 3` (system program in User Space)." },
+          { tier: "kern", msg: "2. Signal/IPC message passes through Kernel to PID 1 (`/sbin/init` / `systemd`)." },
+          { tier: "kern", msg: "3. PID 1 stops GUI display manager (`gdm`) and keeps multi-user + networking + `getty` active." },
+          { tier: "hw", msg: "4. Display hardware switches back to text virtual console `tty1`." }
+        ]
+      }
+    ];
+    let scIdx = 0;
+    let step = 0;
+    let playing = false;
+    let timer = null;
+
+    function stop() { playing = false; if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; } }
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      playing = true;
+      if (step >= scenarios[scIdx].steps.length - 1) step = 0;
+      render();
+      timer = trackInterval(() => {
+        if (step < scenarios[scIdx].steps.length - 1) { step++; render(); }
+        else { stop(); render(); }
+      }, 1250);
+    }
+
+    function render() {
+      const sc = scenarios[scIdx];
+      const cur = sc.steps[Math.min(step, sc.steps.length - 1)];
+      const tiers = [
+        { id: "app", name: "User Applications & Shells (Ring 3)", desc: "cat, vim, /bin/bash, compilers — unprivileged user space" },
+        { id: "sys", name: "Syscall & C Library Boundary (Ring 3 <-> Ring 0)", desc: "open(), read(), fork(), execve(), kill() trap instructions" },
+        { id: "kern", name: "OS Kernel (Ring 0 — Resident, Interrupt-Driven)", desc: "Process Control | Memory Mgmt | VFS Files | Protection | Time | Accounting" },
+        { id: "hw", name: "Hardware Layer", desc: "CPU Cores + Cache | System Bus | RAM | Disk/Network Controllers" }
+      ];
+      container.innerHTML = `
+        ${makeHeader("OS Layered Architecture & Syscall Path Animator", "Click an action and trace how calls cross User Space -> Syscall Boundary -> Kernel -> Hardware.", "Animated Lab")}
+        <div class="widget-controls">
+          ${scenarios.map((s, i) => `<button type="button" class="btn-chip ${i === scIdx ? "active" : ""}" data-ossc="${i}">${esc(s.label)}</button>`).join("")}
+          <button type="button" class="btn-mini ${playing ? "active" : ""}" data-osplay="1">${playing ? "⏸ Pause" : "▶ Play Trace"}</button>
+          <button type="button" class="btn-mini" data-osstep="1">Step (${step + 1}/${sc.steps.length}) →</button>
+        </div>
+        <div class="arch-layers">
+          ${tiers.map((t) => `
+            <div class="arch-tier ${cur.tier === t.id ? "lit" : ""} ${t.id === "sys" ? "boundary" : ""}">
+              <strong>${esc(t.name)}</strong>
+              <span class="muted">${esc(t.desc)}</span>
+            </div>
+          `).join("")}
+        </div>
+        <p class="widget-note">${esc(cur.msg)}</p>
+      `;
+      container.querySelectorAll("[data-ossc]").forEach((b) => b.addEventListener("click", () => { stop(); scIdx = Number(b.dataset.ossc); step = 0; render(); }));
+      container.querySelector("[data-osplay]").addEventListener("click", togglePlay);
+      container.querySelector("[data-osstep]").addEventListener("click", () => { stop(); step = (step + 1) % sc.steps.length; render(); });
+    }
+    render();
+  }
+
+  // 25. permissions-ownership-anim (M2-L1)
+  function permissionsOwnershipAnim(container) {
+    const users = [
+      { id: "alice", label: "alice (UID 1000, GID 1000)", uid: 1000, groups: [1000] },
+      { id: "bob", label: "bob (UID 1001, groups: 1001, devs=2000)", uid: 1001, groups: [1001, 2000] },
+      { id: "root", label: "root (UID 0)", uid: 0, groups: [0] }
+    ];
+    const targets = [
+      { id: "notes", label: "notes.txt (-rw-r----- alice:devs)", owner: 1000, group: 2000, mode: 0o640, suid: false, sticky: false },
+      { id: "passwd", label: "/usr/bin/passwd (-rwsr-xr-x root:root)", owner: 0, group: 0, mode: 0o4755, suid: true, sticky: false },
+      { id: "shadow", label: "/etc/shadow (-rw-r----- root:shadow)", owner: 0, group: 42, mode: 0o640, suid: false, sticky: false },
+      { id: "tmp", label: "/tmp (drwxrwxrwt root:root)", owner: 0, group: 0, mode: 0o1777, suid: false, sticky: true }
+    ];
+    let uIdx = 1;
+    let tIdx = 0;
+    let act = "read"; // read | write | exec
+
+    function evaluate() {
+      const u = users[uIdx];
+      const t = targets[tIdx];
+      const needBit = act === "read" ? 4 : act === "write" ? 2 : 1;
+      const steps = [];
+      if (u.uid === 0) {
+        steps.push({ label: "1. Is EUID == 0 (root)?", result: "YES -> ALLOWED (root bypasses standard r/w checks!)", pass: true });
+        return { allowed: true, steps, note: "UID=0 (root) holds full administrative access." };
+      }
+      steps.push({ label: "1. Is EUID == 0 (root)?", result: "NO (UID=" + u.uid + ")", pass: false });
+
+      if (t.suid && act === "exec") {
+        steps.push({ label: "2. Exec Check + Set-UID Bit", result: "ALLOWED! Runs with RUID=" + u.uid + ", EUID=" + t.owner + " (elevated!)", pass: true });
+        return { allowed: true, steps, note: "Set-UID elevates Effective UID to 0 while keeping Real UID=" + u.uid + " so `passwd` can safely update `/etc/shadow` for that user only!" };
+      }
+
+      if (u.uid === t.owner) {
+        const ownerOct = (t.mode >> 6) & 7;
+        const ok = (ownerOct & needBit) !== 0;
+        steps.push({ label: "2. Matches Owner UID (" + t.owner + ")?", result: ok ? "YES & owner bit granted -> ALLOWED" : "YES, but owner bit MISSING -> DENIED (stops here!)", pass: ok });
+        return { allowed: ok, steps, note: ok ? "Owner triad matched." : "Trap: Even if Group/Others has permission, kernel stops at the Owner triad when UID matches!" };
+      }
+      steps.push({ label: "2. Matches Owner UID (" + t.owner + ")?", result: "NO", pass: false });
+
+      if (u.groups.includes(t.group)) {
+        const grpOct = (t.mode >> 3) & 7;
+        const ok = (grpOct & needBit) !== 0;
+        steps.push({ label: "3. In File Group (GID " + t.group + ")?", result: ok ? "YES & group bit granted -> ALLOWED" : "YES, but group bit MISSING -> DENIED", pass: ok });
+        return { allowed: ok, steps, note: ok ? "Supplementary/primary group matched." : "Group triad matched and denied access." };
+      }
+      steps.push({ label: "3. In File Group (GID " + t.group + ")?", result: "NO", pass: false });
+
+      const othOct = t.mode & 7;
+      const ok = (othOct & needBit) !== 0;
+      steps.push({ label: "4. Check Others Triad", result: ok ? "Others bit granted -> ALLOWED" : "Others bit MISSING -> DENIED", pass: ok });
+      const extraNote = t.sticky ? "Sticky bit (1777) allows writing in /tmp, while restricting deletion of others' files!" : (ok ? "Access granted via Others triad." : "Permission denied by kernel.");
+      return { allowed: ok, steps, note: extraNote };
+    }
+
+    function render() {
+      const res = evaluate();
+      container.innerHTML = `
+        ${makeHeader("Kernel UID/GID & Set-UID Decision Cascade", "Pick a user, target file, and operation to watch how the kernel evaluates access step-by-step.", "Animated Lab")}
+        <div class="widget-controls">
+          ${users.map((u, i) => `<button type="button" class="btn-chip ${i === uIdx ? "active" : ""}" data-pu="${i}">${esc(u.label)}</button>`).join("")}
+        </div>
+        <div class="widget-controls">
+          ${targets.map((t, i) => `<button type="button" class="btn-mini ${i === tIdx ? "active" : ""}" data-pt="${i}">${esc(t.label)}</button>`).join("")}
+        </div>
+        <div class="widget-controls">
+          <span>Action:</span>
+          ${["read", "write", "exec"].map((a) => `<button type="button" class="btn-mini ${a === act ? "active" : ""}" data-pa="${a}">${esc(a.toUpperCase())}</button>`).join("")}
+          <span class="badge ${res.allowed ? "badge-ok" : "badge-err"}">${res.allowed ? "GRANTED" : "EACCES (DENIED)"}</span>
+        </div>
+        <div class="perm-cascade">
+          ${res.steps.map((st) => `
+            <div class="anim-node ${st.pass ? "node-ok" : "node-err"}">
+              <strong>${esc(st.label)}</strong>
+              <span>${esc(st.result)}</span>
+            </div>
+          `).join("")}
+        </div>
+        <p class="widget-note">${esc(res.note)}</p>
+      `;
+      container.querySelectorAll("[data-pu]").forEach((b) => b.addEventListener("click", () => { uIdx = Number(b.dataset.pu); render(); }));
+      container.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => { tIdx = Number(b.dataset.pt); render(); }));
+      container.querySelectorAll("[data-pa]").forEach((b) => b.addEventListener("click", () => { act = b.dataset.pa; render(); }));
+    }
+    render();
+  }
+
+  // 26. fs-tree-explorer-anim (M2-L2)
+  function fsTreeExplorerAnim(container) {
+    const nodes = [
+      { path: "/", char: "d", type: "Directory", inode: "#2", ls: "drwxr-xr-x 20 root root 4096 /", fileOut: "/: directory", detail: "Root of the entire Unix hierarchy. Special rule: `./` and `../` both point to `/`!" },
+      { path: "/boot/vmlinuz", char: "-", type: "Regular File", inode: "#128", ls: "-rw------- 1 root root 11M /boot/vmlinuz", fileOut: "Linux kernel x86 boot executable bzImage", detail: "Compressed Linux kernel image loaded into RAM by GRUB2 before PID 1 starts." },
+      { path: "/etc/passwd", char: "-", type: "Regular File", inode: "#412", ls: "-rw-r--r-- 1 root root 2814 /etc/passwd", fileOut: "ASCII text", detail: "World-readable user database (7 colon-separated fields); `x` delegates password hashes to `/etc/shadow`." },
+      { path: "/dev/sda", char: "b", type: "Block Device", inode: "#701", ls: "brw-rw---- 1 root disk 8, 0 /dev/sda", fileOut: "block special (8/0)", detail: "Random-access buffered disk device. Size column replaced by `major=8, minor=0`!" },
+      { path: "/dev/tty1", char: "c", type: "Character Device", inode: "#709", ls: "crw--w---- 1 root tty 4, 1 /dev/tty1", fileOut: "character special (4/1)", detail: "Unbuffered byte-stream terminal device opened by `getty` for virtual console 1." },
+      { path: "/tmp/myfifo", char: "p", type: "Named Pipe (FIFO)", inode: "#904", ls: "prw-r--r-- 1 student student 0 /tmp/myfifo", fileOut: "fifo (named pipe)", detail: "Created via `mkfifo` or `mknod p`. Always 0 bytes on disk; streams bytes in kernel RAM between unrelated processes." },
+      { path: "/run/initctl.sock", char: "s", type: "Unix Socket", inode: "#955", ls: "srw-rw-rw- 1 root root 0 /run/initctl.sock", fileOut: "socket", detail: "Bidirectional local IPC socket endpoint (`s` in col 1 of `ls -l`)." },
+      { path: "/sbin/init", char: "l", type: "Symbolic Link", inode: "#19", ls: "lrwxrwxrwx 1 root root 20 /sbin/init -> /lib/systemd/systemd", fileOut: "symbolic link to /lib/systemd/systemd", detail: "Symlink (`l`) storing pathname string `/lib/systemd/systemd` so PID 1 launches `systemd`." }
+    ];
+    let sel = 0;
+    function render() {
+      const n = nodes[sel];
+      container.innerHTML = `
+        ${makeHeader("Interactive Filesystem Tree & 7 Unix File Types", "Click any node in the tree to inspect its ls -l type character, inode #, and file(1) magic output.", "Animated Lab")}
+        <div class="fs-tree-grid">
+          <div class="vfs-tree">
+            ${nodes.map((item, i) => `
+              <button type="button" class="code-line-btn ${i === sel ? "active" : ""}" style="width:100%;margin-bottom:4px;" data-fsn="${i}">
+                <span class="badge">${esc(item.char)}</span> <code>${esc(item.path)}</code> <span class="muted">(${esc(item.type)})</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="widget-card">
+            <div class="widget-label">${esc(n.type)} (ls -l prefix: '${esc(n.char)}')</div>
+            <div class="widget-kv"><strong>Inode:</strong> <code>${esc(n.inode)}</code></div>
+            <pre class="widget-pre">$ ls -ld ${esc(n.path)}\n${esc(n.ls)}\n\n$ file ${esc(n.path)}\n${esc(n.fileOut)}</pre>
+            <p class="widget-note">${esc(n.detail)}</p>
+          </div>
+        </div>
+      `;
+      container.querySelectorAll("[data-fsn]").forEach((b) => b.addEventListener("click", () => { sel = Number(b.dataset.fsn); render(); }));
+    }
+    render();
+  }
+
+  // 27. shell-terminal-anim (M3-L2)
+  function shellTerminalAnim(container) {
+    const cmds = [
+      {
+        cmd: "ls /etc/passwd /nope > out.txt 2>&1",
+        fd1: "out.txt",
+        fd2: "out.txt (copied AFTER > out.txt!)",
+        exit: 2,
+        screen: "(no output on terminal — both streams captured in out.txt!)",
+        file: "/etc/passwd\nls: cannot access '/nope': No such file or directory",
+        why: "Left-to-right: first FD 1 points to out.txt, then `2>&1` duplicates FD 1 into FD 2 -> BOTH stdout and stderr go to out.txt."
+      },
+      {
+        cmd: "ls /etc/passwd /nope 2>&1 > out.txt",
+        fd1: "out.txt",
+        fd2: "TERMINAL (/dev/pts/0 — copied BEFORE > out.txt!)",
+        exit: 2,
+        screen: "ls: cannot access '/nope': No such file or directory",
+        file: "/etc/passwd",
+        why: "ORDER TRAP! `2>&1` runs first while FD 1 still points to the terminal; THEN `> out.txt` moves only FD 1, leaving stderr on screen!"
+      },
+      {
+        cmd: "false && echo SKIPPED || echo RECOVERED",
+        fd1: "TERMINAL",
+        fd2: "TERMINAL",
+        exit: 0,
+        screen: "RECOVERED",
+        file: "(none)",
+        why: "`false` returns `$? = 1` so `&&` skips `echo SKIPPED`; status stays `1`, so `||` runs `echo RECOVERED` and sets `$? = 0`."
+      },
+      {
+        cmd: "cat app.log |& grep -c ERROR",
+        fd1: "TERMINAL (count)",
+        fd2: "piped via |& (2>&1 |)",
+        exit: 0,
+        screen: "4",
+        file: "(pipe in kernel RAM)",
+        why: "`|&` is Bash shorthand for `2>&1 |`, sending BOTH stdout and stderr from `cat` into `grep`."
+      }
+    ];
+    let sel = 0;
+    function render() {
+      const c = cmds[sel];
+      container.innerHTML = `
+        ${makeHeader("Animated Terminal, FD Redirection & Exit-Code Simulator", "Click any command to inspect live FD 1 / FD 2 wiring, terminal output, file contents, and $?.", "Animated Lab")}
+        <div class="widget-controls">
+          ${cmds.map((item, i) => `<button type="button" class="btn-chip ${i === sel ? "active" : ""}" data-shc="${i}"><code>${esc(item.cmd)}</code></button>`).join("")}
+        </div>
+        <div class="term-window">
+          <div class="term-bar">student@fmi:~$ ${esc(c.cmd)} <span class="badge ${c.exit === 0 ? "badge-ok" : "badge-err"}">$? = ${c.exit}</span></div>
+          <div class="widget-grid" style="margin-top:10px;">
+            <div class="widget-card">
+              <div class="widget-label">Terminal Screen Output</div>
+              <pre class="widget-pre">${esc(c.screen)}</pre>
+              <div class="widget-kv" style="margin-top:8px;"><strong>FD 1 (stdout) &rarr;</strong> <code>${esc(c.fd1)}</code></div>
+              <div class="widget-kv"><strong>FD 2 (stderr) &rarr;</strong> <code>${esc(c.fd2)}</code></div>
+            </div>
+            <div class="widget-card">
+              <div class="widget-label">out.txt / Stream Target</div>
+              <pre class="widget-pre">${esc(c.file)}</pre>
+              <p class="widget-note">${esc(c.why)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+      container.querySelectorAll("[data-shc]").forEach((b) => b.addEventListener("click", () => { sel = Number(b.dataset.shc); render(); }));
+    }
+    render();
+  }
+
+  // 28. process-lifecycle-anim (M4-L2)
+  function processLifecycleAnim(container) {
+    let stateName = "READY"; // NEW | READY | RUNNING | WAITING | ZOMBIE | TERMINATED
+    let note = "PID 2048 was created via `fork()` and sits in the READY queue waiting for CPU dispatch.";
+
+    const transitions = [
+      { id: "dispatch", label: "Scheduler Dispatch", from: ["READY"], to: "RUNNING", msg: "OS scheduler assigns PID 2048 to CPU core -> RUNNING!" },
+      { id: "quantum", label: "Timer Interrupt (Preempt)", from: ["RUNNING"], to: "READY", msg: "Time slice expired -> preempted back to READY queue." },
+      { id: "block", label: "Blocking receive() / read()", from: ["RUNNING"], to: "WAITING", msg: "Blocked waiting for IPC message or disk DMA -> sleeping in WAITING state (CPU freed!)." },
+      { id: "wake", label: "Message / IRQ Arrives", from: ["WAITING"], to: "READY", msg: "Event arrived! Kernel moves PID 2048 from WAITING back to READY." },
+      { id: "exit", label: "Process calls exit()", from: ["RUNNING"], to: "ZOMBIE", msg: "Exited, but parent hasn't called wait() yet -> ZOMBIE (`Z`) holding exit code!" },
+      { id: "wait", label: "Parent calls wait()", from: ["ZOMBIE"], to: "TERMINATED", msg: "Parent reaped exit status via wait() -> process table entry cleanly freed (TERMINATED)." },
+      { id: "reset", label: "fork() New Process", from: ["NEW", "READY", "RUNNING", "WAITING", "ZOMBIE", "TERMINATED"], to: "READY", msg: "Forked fresh child PID 2048 into READY state." }
+    ];
+
+    function render() {
+      const states = ["NEW", "READY", "RUNNING", "WAITING", "ZOMBIE", "TERMINATED"];
+      container.innerHTML = `
+        ${makeHeader("OS Process State Machine Animator (PID 2048)", "Trigger scheduler & IPC transitions to watch READY, RUNNING, WAITING, and ZOMBIE states.", "Animated Lab")}
+        <div class="widget-controls">
+          ${transitions.map((tr) => `
+            <button type="button" class="btn-mini" data-ptr="${tr.id}" ${tr.from.includes(stateName) ? "" : "disabled"}>${esc(tr.label)}</button>
+          `).join("")}
+        </div>
+        <div class="state-machine">
+          ${states.map((st) => `
+            <div class="anim-node ${st === stateName ? (st === "ZOMBIE" ? "node-warn" : st === "TERMINATED" ? "node-dead" : "node-active") : ""}">
+              <div class="anim-node-title">${esc(st)}</div>
+              <div class="anim-node-sub">${st === stateName ? "● PID 2048 HERE" : "idle"}</div>
+            </div>
+          `).join("")}
+        </div>
+        <p class="widget-note ${stateName === "ZOMBIE" ? "warn-note" : ""}">${esc(note)}</p>
+      `;
+      container.querySelectorAll("[data-ptr]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const tr = transitions.find((x) => x.id === b.dataset.ptr);
+          if (tr) { stateName = tr.to; note = tr.msg; render(); }
+        });
+      });
+    }
+    render();
+  }
+
+  // 29. memory-hierarchy-anim (M8-L1)
+  function memoryHierarchyAnim(container) {
+    const tiers = [
+      { id: "reg", name: "CPU Registers", lat: "< 1 ns", vol: "Volatile", cap: "Bytes–KiB", width: 28 },
+      { id: "cache", name: "L1/L2/L3 Cache (SRAM)", lat: "1–15 ns", vol: "Volatile", cap: "KiB–MiB", width: 42 },
+      { id: "ram", name: "Main Memory (DRAM)", lat: "~80 ns", vol: "Volatile", cap: "GiB", width: 58 },
+      { id: "ssd", name: "NVMe / SATA SSD", lat: "50–150 µs", vol: "Non-Volatile", cap: "GiB–TiB", width: 74 },
+      { id: "hdd", name: "Hard Disk Drive (HDD)", lat: "5–10 ms", vol: "Non-Volatile", cap: "TiB", width: 88 },
+      { id: "tape", name: "Optical / Magnetic Tape", lat: "Seconds+", vol: "Non-Volatile", cap: "Archive PiB", width: 100 }
+    ];
+    const events = [
+      { id: "cache", label: "L1 Cache Hit (~1 ns)", lit: ["reg", "cache"], msg: "Fastest path! Data sits in on-chip SRAM Cache—zero System Bus contention." },
+      { id: "ram", label: "DRAM Fetch (~80 ns)", lit: ["reg", "cache", "ram"], msg: "Cache miss -> CPU fetches cache line from volatile Main Memory (DRAM) over the bus." },
+      { id: "disk", label: "Page Fault / Disk Read (~8 ms)", lit: ["reg", "cache", "ram", "hdd"], msg: "Million-cycle gap! Kernel triggers DMA from non-volatile HDD/SSD into RAM page cache while CPU switches to another READY process." }
+    ];
+    let evIdx = 0;
+    function render() {
+      const ev = events[evIdx];
+      container.innerHTML = `
+        ${makeHeader("Memory Hierarchy Pyramid & Latency Animator", "Simulate Cache Hits vs. RAM Fetches vs. Disk I/O to feel the speed/volatility tradeoff.", "Animated Lab")}
+        <div class="widget-controls">
+          ${events.map((e, i) => `<button type="button" class="btn-chip ${i === evIdx ? "active" : ""}" data-mh="${i}">${esc(e.label)}</button>`).join("")}
+        </div>
+        <div class="pyramid-wrap">
+          ${tiers.map((t) => `
+            <div class="pyramid-tier ${ev.lit.includes(t.id) ? "lit" : ""}" style="width:${t.width}%;">
+              <strong>${esc(t.name)}</strong>
+              <span>${esc(t.lat)} &bull; ${esc(t.cap)} &bull; <em>${esc(t.vol)}</em></span>
+            </div>
+          `).join("")}
+        </div>
+        <p class="widget-note">${esc(ev.msg)}</p>
+      `;
+      container.querySelectorAll("[data-mh]").forEach((b) => b.addEventListener("click", () => { evIdx = Number(b.dataset.mh); render(); }));
+    }
+    render();
+  }
+
+  // 30. dynamic-linking-anim (M9-L2)
+  function dynamicLinkingAnim(container) {
+    let mode = "dynamic"; // static | dynamic
+    let setLdPath = false;
+    function render() {
+      const resolved = mode === "static" || setLdPath;
+      container.innerHTML = `
+        ${makeHeader("Static (.a) vs. Dynamic (-fPIC .so) & LD_LIBRARY_PATH Lab", "Compare RAM duplication vs. shared read-only pages and test fixing 'libhello.so => not found'.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${mode === "dynamic" ? "active" : ""}" data-dlm="dynamic">Dynamic Shared (.so + -fPIC)</button>
+          <button type="button" class="btn-chip ${mode === "static" ? "active" : ""}" data-dlm="static">Static Archive (.a via ar)</button>
+          ${mode === "dynamic" ? `<button type="button" class="btn-mini ${setLdPath ? "active" : ""}" data-ldp="1">LD_LIBRARY_PATH=. : ${setLdPath ? "SET" : "UNSET"}</button>` : ""}
+        </div>
+        <div class="ram-share-grid">
+          <div class="anim-node ${resolved ? "node-ok" : "node-err"}">
+            <div class="anim-node-title">Process A &amp; Process B &amp; Process C</div>
+            <div class="anim-node-sub">${mode === "static" ? "Each binary carries its OWN private copy of libhello.a in RAM (3x memory!)." : resolved ? "All 3 share ONE physical read-only .text page of libhello.so via -fPIC!" : "ABORTED AT LOAD TIME!"}</div>
+          </div>
+          <div class="anim-node ${resolved ? "node-active" : "node-err"}">
+            <div class="anim-node-title">ldd ./main &amp; Execution</div>
+            <pre class="widget-pre">${mode === "static" ? "$ ldd ./main\n\tnot a dynamic executable (all code baked in!)\n$ ./main -> Hello from static lib!" : setLdPath ? "$ LD_LIBRARY_PATH=. ldd ./main\n\tlibhello.so => ./libhello.so (0x7f9a...)\n$ ./main -> Hello from shared library!" : "$ ./main\nerror while loading shared libraries: libhello.so: cannot open shared object file"}</pre>
+          </div>
+        </div>
+        <p class="widget-note ${!resolved ? "warn-note" : ""}">
+          ${mode === "static"
+            ? "Static (.a): standalone, zero runtime .so errors, but bigger binaries & must relink every app to patch library bugs."
+            : setLdPath
+            ? "Success! `-fPIC` allows `libhello.so` to share physical RAM across processes at different virtual addresses, and `LD_LIBRARY_PATH=.` told `ld-linux.so` where to find it."
+            : "Notice why `-L.` at compile time is NOT enough at runtime! Toggle `LD_LIBRARY_PATH=.` (or install & run `ldconfig`)."}
+        </p>
+      `;
+      container.querySelectorAll("[data-dlm]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.dlm; render(); }));
+      const ldBtn = container.querySelector("[data-ldp]");
+      if (ldBtn) ldBtn.addEventListener("click", () => { setLdPath = !setLdPath; render(); });
+    }
+    render();
+  }
+
+  // 31. dns-resolution-anim (M10-L2)
+  function dnsResolutionAnim(container) {
+    let mode = "recursive"; // recursive | hosts
+    let step = 0;
+    let playing = false;
+    let timer = null;
+
+    const recSteps = [
+      { hop: "hosts", label: "Check /etc/hosts & Local Cache -> MISS", note: "1. Stub resolver checks `/etc/hosts` and local DNS cache: `fmi.unibuc.ro` is not cached." },
+      { hop: "resolver", label: "Ask ISP / Recursive Resolver", note: "2. Client asks configured recursive DNS resolver (UDP/TCP port 53) to find `fmi.unibuc.ro`." },
+      { hop: "root", label: "Query Root Name Server (.)", note: "3. Root server replies: 'I don't know `fmi.unibuc.ro`, ask the `.ro` TLD name server!'" },
+      { hop: "tld", label: "Query .ro TLD Name Server", note: "4. `.ro` TLD server replies: 'Ask the authoritative server for `unibuc.ro`!'" },
+      { hop: "auth", label: "Authoritative Server -> 193.226.51.6!", note: "5. Authoritative server returns `A 193.226.51.6`! Browser connects to `193.226.51.6:443`." }
+    ];
+    const hostSteps = [
+      { hop: "hosts", label: "Match found in /etc/hosts -> 127.0.0.1!", note: "`/etc/hosts` has `127.0.0.1 fmi.unibuc.ro`—local file wins immediately without touching the network!" }
+    ];
+
+    function stop() { playing = false; if (timer) { clearInterval(timer); activeIntervals.delete(timer); timer = null; } }
+    function togglePlay() {
+      if (playing) { stop(); render(); return; }
+      const list = mode === "recursive" ? recSteps : hostSteps;
+      playing = true;
+      if (step >= list.length - 1) step = 0;
+      render();
+      timer = trackInterval(() => {
+        if (step < list.length - 1) { step++; render(); }
+        else { stop(); render(); }
+      }, 1250);
+    }
+
+    function render() {
+      const list = mode === "recursive" ? recSteps : hostSteps;
+      const cur = list[Math.min(step, list.length - 1)];
+      const hops = [
+        { id: "hosts", title: "/etc/hosts" },
+        { id: "resolver", title: "Recursive Resolver" },
+        { id: "root", title: "Root (.)" },
+        { id: "tld", title: "TLD (.ro)" },
+        { id: "auth", title: "Auth (unibuc.ro)" }
+      ];
+      container.innerHTML = `
+        ${makeHeader("Hierarchical DNS Lookup Animator (RFC 1035)", "Trace how Root -> TLD -> Authoritative name servers resolve `fmi.unibuc.ro` vs. `/etc/hosts`.", "Animated Lab")}
+        <div class="widget-controls">
+          <button type="button" class="btn-chip ${mode === "recursive" ? "active" : ""}" data-dn="recursive">Full Hierarchical DNS</button>
+          <button type="button" class="btn-chip ${mode === "hosts" ? "active" : ""}" data-dn="hosts">/etc/hosts Override</button>
+          <button type="button" class="btn-mini ${playing ? "active" : ""}" data-dnplay="1">${playing ? "⏸ Pause" : "▶ Play Lookup"}</button>
+          <button type="button" class="btn-mini" data-dnstep="1">Step (${step + 1}/${list.length}) →</button>
+        </div>
+        <div class="anim-relay-track">
+          ${hops.map((h) => `
+            <div class="relay-node ${cur.hop === h.id ? "active" : ""}">
+              <span class="relay-dot">${esc(h.title)}</span>
+            </div>
+          `).join('<span class="relay-arrow">&rarr;</span>')}
+        </div>
+        <div class="anim-bus bus-live">
+          <span class="bus-label">DNS Wire:</span>
+          <span class="anim-packet">${esc(cur.label)}</span>
+        </div>
+        <p class="widget-note">${esc(cur.note)}</p>
+      `;
+      container.querySelectorAll("[data-dn]").forEach((b) => b.addEventListener("click", () => { stop(); mode = b.dataset.dn; step = 0; render(); }));
+      container.querySelector("[data-dnplay]").addEventListener("click", togglePlay);
+      container.querySelector("[data-dnstep]").addEventListener("click", () => { stop(); step = (step + 1) % list.length; render(); });
+    }
+    render();
+  }
+
   window.TTCS_WIDGET_CLEANUP = clearWidgetTimers;
 
   window.TTCS_WIDGETS = {
@@ -1840,6 +2308,14 @@ Final x after  : ${preAfter}</pre>
     "compilation-pipeline-anim": compilationPipelineAnim,
     "network-encapsulation-anim": networkEncapsulationAnim,
     "git-branch-merge-anim": gitBranchMergeAnim,
-    "ssh-handshake-anim": sshHandshakeAnim
+    "ssh-handshake-anim": sshHandshakeAnim,
+    "os-arch-layers-anim": osArchLayersAnim,
+    "permissions-ownership-anim": permissionsOwnershipAnim,
+    "fs-tree-explorer-anim": fsTreeExplorerAnim,
+    "shell-terminal-anim": shellTerminalAnim,
+    "process-lifecycle-anim": processLifecycleAnim,
+    "memory-hierarchy-anim": memoryHierarchyAnim,
+    "dynamic-linking-anim": dynamicLinkingAnim,
+    "dns-resolution-anim": dnsResolutionAnim
   };
 })();

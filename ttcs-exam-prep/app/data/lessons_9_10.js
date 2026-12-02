@@ -55,6 +55,7 @@ window.TTCS_LESSONS_9_10 = [
     title: "Static (.a) vs. Dynamic (.so) Libraries in Practice",
     readMinutes: 7,
     lectureRefs: "Lecture 10 (S10–S13), Course 1 (S15)",
+    interactiveWidget: "dynamic-linking-anim",
     intuition: "Why copy the entire `printf` or math library into 500 different programs on disk (and have to recompile all 500 if a security bug is fixed)? **Static libraries (`.a`)** are zip-like archives baked straight into your executable, while **dynamic/shared libraries (`.so`)** sit once on disk and are shared at runtime—if you only know how to point the compiler (`-L`) and runtime loader (`LD_LIBRARY_PATH` / `ldconfig`) to them!",
     sections: [
       {
@@ -266,6 +267,7 @@ window.TTCS_LESSONS_9_10 = [
     title: "IP Addressing, Routing & DNS Name Resolution",
     readMinutes: 6,
     lectureRefs: "Lecture 11, Slides 8–10",
+    interactiveWidget: "dns-resolution-anim",
     intuition: "Every host on a network needs a numerical postal code (**IP address**) so routers know where to forward packets—and a reliable delivery protocol (**TCP**) on top because IP packets can get lost or arrive out of order. Since humans are terrible at memorizing `193.226.51.6`, **DNS** acts like the Internet's distributed phonebook turning `fmi.unibuc.ro` into that IP.",
     sections: [
       {

@@ -22,15 +22,15 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 2, Slide 21; Lecture 3, Slide 7",
     prompt: "Compare `$ cmd > out.txt 2>&1` versus `$ cmd 2>&1 > out.txt`. What is the difference?",
     options: [
-      "Both redirect `stdout` and `stderr` into `out.txt` identically.",
-      "In `> out.txt 2>&1`, BOTH `stdout` and `stderr` go to `out.txt`. In `2>&1 > out.txt`, `stderr` is copied to the original terminal `stdout` FIRST, then `stdout` is redirected to `out.txt` (so `stderr` still prints to the terminal!).",
-      "`2>&1` is invalid in Bash.",
-      "In `> out.txt 2>&1`, only `stderr` goes to `out.txt`."
+      "`> out.txt 2>&1` captures both streams; `2>&1 > out.txt` leaves `stderr` on terminal.",
+      "Both forms redirect `stdout` and `stderr` into `out.txt` in identical left-to-right order.",
+      "`2>&1` is invalid POSIX `sh` syntax and fails unless `exec` duplicates FD 2 beforehand.",
+      "`> out.txt 2>&1` writes only `stderr` to `out.txt` while sending `stdout` to `/dev/null`."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "Redirections are evaluated strictly left-to-right, so order changes what FD 2 points to!",
-      "2": "`2>&1` is standard POSIX/Bash syntax (used in Lecture 8 Slide 15!).",
+      "1": "Redirections are evaluated strictly left-to-right, so order changes what FD 2 points to.",
+      "2": "`2>&1` is standard POSIX/Bash syntax (also used in Lecture 8 Slide 15).",
       "3": "`> out.txt` redirects FD 1 (`stdout`) first, then `2>&1` points FD 2 to FD 1's target (`out.txt`)."
     },
     explanation: "Shell redirections execute left-to-right. `> out.txt 2>&1` points FD 1 to `out.txt`, then duplicates FD 1 into FD 2 (both go to `out.txt`). Reversing them (`2>&1 > out.txt`) points FD 2 to the old terminal FD 1 before FD 1 is redirected to `out.txt`.",
@@ -45,16 +45,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 4, Slides 8, 10, 15",
     prompt: "A C program accesses an unmapped pointer `int *p = NULL; *p = 10;` inside a helper function. Which signal does the kernel send to the process, and where did the local variable `p` live before the crash?",
     options: [
-      "`SIGFPE`; `p` lived in `text`.",
-      "`SIGSEGV`; `p` (the pointer variable) lived on the **stack**.",
-      "`SIGCHLD`; `p` lived on the **heap**.",
-      "`SIGINT`; `p` lived in `initialized data`."
+      "`SIGFPE`; local pointer `p` lived in the `text` segment.",
+      "`SIGCHLD`; local pointer `p` lived on the process `heap`.",
+      "`SIGSEGV`; local pointer `p` lived on the `stack`.",
+      "`SIGINT`; local pointer `p` lived in `initialized data`."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
       "0": "`SIGFPE` is for division by zero/arithmetic errors; local pointer `p` is on the stack, not in `text`.",
-      "2": "`SIGCHLD` notifies a parent of child exit; `p` was not `malloc`'d.",
-      "3": "`SIGINT` comes from `Ctrl-C`; `p` is local, not global."
+      "1": "`SIGCHLD` notifies a parent of child exit; `p` was not `malloc`'d on the heap.",
+      "3": "`SIGINT` comes from `Ctrl-C`; `p` is an automatic local variable, not global initialized data."
     },
     explanation: "Lecture 4, Slide 15: illegal memory access triggers `SIGSEGV`. Per Slide 8, a local pointer variable inside a function resides in that function's **stack** frame.",
     revisionTip: "Review Module 4 (C Memory Layout & Signals) and Lecture 4, Slides 8 & 15."
@@ -82,16 +82,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 5, Slide 11, 36, 40",
     prompt: "In POSIX `sh` / default `bash`, if you write:\n```sh\ncount=0\ncat foo.txt | while read LINE; do count=$((count + 1)); done\necho \"$count\"\n```\nwhy might `echo \"$count\"` print `0` even if `foo.txt` has 5 lines?",
     options: [
-      "`$((count + 1))` does not work inside `while`.",
-      "Commands in a pipeline (`|`) run in parallel subshells, so `count` inside the `while` subshell does not update `count` in the parent shell!",
-      "`read LINE` resets `count` to `0` at EOF.",
-      "`|` redirects `stderr` instead of `stdout`."
+      "Arithmetic expansion `$((count + 1))` does not evaluate inside a `while` loop.",
+      "`read LINE` resets numeric loop counters to `0` when it encounters `EOF`.",
+      "The pipe `|` redirects `stderr` instead of `stdout`, so `while` gets no lines.",
+      "Pipeline stages run in subshells, isolating `count` from the parent shell."
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
-      "0": "Arithmetic expansion works fine inside `while`.",
-      "2": "`read` only modifies `LINE` (or `REPLY`).",
-      "3": "`|` pipes `stdout`; `|&` pipes `stdout` + `stderr`."
+      "0": "Arithmetic expansion works fine inside `while` loops.",
+      "1": "`read` only modifies `LINE` (or `REPLY`), not `count`.",
+      "2": "`|` pipes `stdout`; `|&` pipes `stdout` + `stderr`."
     },
     explanation: "Lecture 5, Slide 11 notes pipelines execute commands in parallel (each stage in its own subshell in POSIX `sh`/`bash`). Modifying `count` inside the right-hand subshell leaves the parent shell's `count` at `0` (use `< foo.txt` redirection on `done < foo.txt` instead).",
     revisionTip: "Review Module 5 (Pipelines & Variable Scope) and Lecture 5, Slides 11 & 40."
@@ -122,7 +122,7 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
       "`B1`, `B2`, `B3`, `B4`",
       "`A1`, `B2`, `B3`, `A4`",
       "`A1`, `B2`, `A3`, `B4`",
-      "`B2`, `B3` only (lines 1 and 4 deleted)"
+      "`B2`, `B3` (1 and 4 deleted)"
     ],
     correctIndex: 1,
     wrongReasons: {
@@ -142,15 +142,15 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 7, Slides 6–18",
     prompt: "Which pairing correctly matches each Linux/Unix service manager with its activation model and primary CLI tool?",
     options: [
-      "SysV: dependency units (`systemctl`); Upstart: `rc*.d` symlinks (`service`); systemd: event-driven (`initctl`)",
-      "SysV: lexicographic `rc*.d` symlinks (`service` / `update-rc.d`); Upstart: event-driven `/etc/init` jobs (`initctl`); systemd: dependency-driven 12 unit types & targets (`systemctl`)",
-      "SysV: `initctl`; Upstart: `systemctl`; systemd: `telinit` only",
-      "All three use `/etc/inittab` exclusively."
+      "SysV: unit dependencies (`systemctl`); Upstart: `rc*.d` (`service`); systemd: events (`initctl`)",
+      "SysV: event jobs (`initctl`); Upstart: unit graphs (`systemctl`); systemd: `rc*.d` (`telinit`)",
+      "SysV: `rc*.d` links (`service`); Upstart: events (`initctl`); systemd: unit deps (`systemctl`)",
+      "SysV, Upstart, and systemd all parse `/etc/inittab` exclusively and share the `service` CLI."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "Scrambles all three service managers.",
-      "2": "`initctl` belongs to Upstart and `systemctl` belongs to systemd.",
+      "0": "Scrambles the activation models and CLI tools of all three service managers.",
+      "1": "`initctl` belongs to Upstart, `systemctl` belongs to systemd, and `rc*.d` belongs to SysV.",
       "3": "Upstart uses `/etc/init/*.conf` and systemd uses unit files in `/etc/systemd/system` or `/lib/systemd/system`."
     },
     explanation: "Lecture 7 covers the three paradigms: System V (fixed lexicographic `rc*.d` `S`/`K` links, `service`), Upstart (event-driven jobs, `initctl`), and systemd (dependency graph over 12 unit types & targets, `systemctl`).",
@@ -193,16 +193,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 9, Slide 22",
     prompt: "After creating and mounting `~/ext4.img` via `/dev/loop0` at `/mnt`, what is the correct teardown order before deleting `~/ext4.img`?",
     options: [
-      "`losetup -d /dev/loop0` then `umount /mnt`",
-      "`umount /dev/loop0` (or `umount /mnt`) first, then `losetup -d /dev/loop0`",
-      "`mkswap /dev/loop0` then `rm /dev/loop0`",
-      "`fsck /dev/loop0` while mounted"
+      "`losetup -d /dev/loop0` first, then `umount /mnt`",
+      "`mkswap /dev/loop0` first, then `rm /dev/loop0`",
+      "`fsck /dev/loop0` while mounted, then `rm /mnt`",
+      "`umount /mnt` first, then `losetup -d /dev/loop0`"
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     wrongReasons: {
       "0": "You cannot detach a loop device while its filesystem is actively mounted (`umount` must come first).",
-      "2": "Never `rm /dev/loop0` (it is a kernel device node) or overwrite with `mkswap`.",
-      "3": "Running `fsck` on a mounted read-write filesystem risks corruption."
+      "1": "Never `rm /dev/loop0` (it is a kernel device node) or overwrite with `mkswap`.",
+      "2": "Running `fsck` on a mounted read-write filesystem risks corruption, and `rm /mnt` fails on a mount point."
     },
     explanation: "Lecture 9, Slide 22 shows the exact teardown sequence: first `$ umount /dev/loop0`, then `$ losetup -d /dev/loop0`.",
     revisionTip: "Review Module 8 (Loop Device FS) and Lecture 9, Slide 22."
@@ -216,16 +216,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 10, Slides 18–22",
     prompt: "A project has `main.o` (depends on `main.c` and `defs.h`), `io.o` (depends on `io.c` and `defs.h`), and `app` (depends on `main.o io.o`). After a clean full build, you edit ONLY `io.c` and run `make`. Which steps execute?",
     options: [
-      "`main.c` is recompiled, `io.c` is recompiled, and `app` is relinked.",
-      "ONLY `io.c -> io.o` is recompiled, and `app` is relinked (`main.o` is reused).",
-      "Nothing runs unless `make clean` is executed first.",
-      "Only `main.c -> main.o` is recompiled."
+      "Only `io.c` recompiles and `app` relinks (`main.o` is reused).",
+      "Both `main.c` and `io.c` recompile, and then `app` is relinked.",
+      "Nothing rebuilds until you run `make clean` to clear old objects.",
+      "Only `main.c -> main.o` recompiles because `app` lists it first."
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     wrongReasons: {
-      "0": "`main.c` and `defs.h` are older than `main.o`, so `main.o` is up-to-date and skipped.",
-      "2": "`make` automatically compares modification timestamps (`mtime`).",
-      "3": "`main.c` was not modified."
+      "1": "`main.c` and `defs.h` are older than `main.o`, so `main.o` is up-to-date and skipped.",
+      "2": "`make` automatically compares modification timestamps (`mtime`) without `make clean`.",
+      "3": "`main.c` was not modified; only `io.c` is newer than its `.o` target."
     },
     explanation: "Lecture 10, Slide 19: 'Advantage: only the modified files are recompiled!' Since `mtime(io.c) > mtime(io.o)`, `io.o` rebuilds, which makes `mtime(io.o) > mtime(app)`, triggering relinking of `app` while skipping `main.o`.",
     revisionTip: "Review Module 9 (Makefile DAG) and Lecture 10, Slides 18–22."
@@ -251,16 +251,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 11, Slides 13–14",
     prompt: "A client calls `write()` twice on a socket: first sending 40 bytes (`\"HELLO\"...`), then 60 bytes (`\"WORLD\"...`). On the server, a single `read()` call returns all 100 bytes concatenated. Which transport protocol was used?",
     options: [
-      "UDP, because UDP merges consecutive datagrams into one read.",
-      "TCP, because TCP has **byte-stream** semantics and does not preserve application message boundaries.",
-      "IP raw datagrams without TCP or UDP.",
-      "DNS over UDP."
+      "UDP, because UDP coalesces consecutive datagrams into a single `read()`.",
+      "TCP, because TCP is a byte stream that does not preserve write boundaries.",
+      "Raw IP packets without TCP or UDP headers, which merge in the NIC queue.",
+      "DNS over UDP, which buffers 100-byte queries before calling `read()`."
     ],
     correctIndex: 1,
     wrongReasons: {
       "0": "Lecture 11 Slide 14 explicitly states UDP reads messages whole, 'one datagram at a time (unlike TCP)'.",
-      "2": "IP packets are datagrams; TCP adds the byte-stream abstraction.",
-      "3": "DNS over UDP uses datagrams."
+      "2": "IP packets are discrete datagrams; TCP adds the byte-stream abstraction.",
+      "3": "DNS over UDP uses individual datagrams rather than a byte stream."
     },
     explanation: "Lecture 11, Slide 13: TCP has **byte-stream semantics (similar to a pipe)**, so bytes are read rather than whole messages, allowing two writes to coalesce into one read (or one write to split across multiple reads).",
     revisionTip: "Review Module 10 (TCP vs UDP) and Lecture 11, Slides 13–14."
@@ -274,16 +274,16 @@ window.TTCS_MOCK_BONUS_QUESTIONS = [
     lectureRef: "Lecture 8, Slide 21",
     prompt: "Suppose a parallel 4-thread program runs on a 4-core CPU and finishes in `real = 2.5s`, with `user = 8.4s` and `sys = 0.4s`. Why is `user + sys > real` valid here?",
     options: [
-      "It is impossible; `time` is broken.",
-      "Because `user` and `sys` sum CPU time across all 4 active cores, whereas `real` measures wall-clock elapsed time.",
-      "Because `/usr/bin/time` adds `hwclock` drift.",
-      "Because `real` excludes kernel time."
+      "It is impossible; `time` reports corrupted values for multi-threaded jobs.",
+      "`/usr/bin/time` adds `hwclock` drift into `user` and `sys` counters.",
+      "`user` + `sys` sum CPU time across 4 cores; `real` is wall-clock time.",
+      "`real` excludes kernel system-call duration (`sys`) from elapsed time."
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     wrongReasons: {
-      "0": "It is completely normal for multi-core programs.",
-      "2": "`hwclock` drift is milliseconds per day, unrelated to `time`.",
-      "3": "`real` is total wall-clock duration from start to finish."
+      "0": "It is completely normal for multi-core programs to have `user + sys > real`.",
+      "1": "`hwclock` drift is milliseconds per day, unrelated to `time`.",
+      "3": "`real` is total wall-clock duration from start to finish, including kernel time."
     },
     explanation: "Wall-clock time (`real`) measures elapsed time (2.5s), while `user` + `sys` measure total CPU-seconds consumed across all cores (~2.2s per core * 4 = 8.8s CPU-seconds).",
     revisionTip: "Review Module 7 (time Command) and Lecture 8, Slide 21."

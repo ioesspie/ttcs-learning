@@ -1,0 +1,862 @@
+{
+  "questionStats": {
+    "EX-M1-01": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796153292298,
+      "nextReviewAt": 1796412492298
+    },
+    "M1-A-02": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796155199380,
+      "nextReviewAt": 1796414399380
+    },
+    "EX-M1-03": {
+      "attempts": 4,
+      "correctCount": 4,
+      "streak": 4,
+      "lastSeen": 1796150077834,
+      "nextReviewAt": 1796409277834
+    },
+    "M1-F-02": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796152823370,
+      "nextReviewAt": 1796412023370
+    },
+    "M1-F-01": {
+      "attempts": 4,
+      "correctCount": 4,
+      "streak": 4,
+      "lastSeen": 1796150347679,
+      "nextReviewAt": 1796409547679
+    },
+    "M1-F-03": {
+      "attempts": 5,
+      "correctCount": 4,
+      "partialCount": 0,
+      "scoreSum": 4,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 4,
+      "lastSeen": 1796156593828,
+      "nextReviewAt": 1796415793828
+    },
+    "EX-M1-02": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156547438,
+      "nextReviewAt": 1796415747438
+    },
+    "M1-A-04": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156976225,
+      "nextReviewAt": 1796416176225
+    },
+    "M1-I-01": {
+      "attempts": 4,
+      "correctCount": 4,
+      "partialCount": 0,
+      "scoreSum": 4,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 4,
+      "lastSeen": 1796153313665,
+      "nextReviewAt": 1796412513665
+    },
+    "M1-F-04": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796155171053,
+      "nextReviewAt": 1796414371053
+    },
+    "M1-I-03": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796153272478,
+      "nextReviewAt": 1796412472478
+    },
+    "EX-M1-04": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796155208413,
+      "nextReviewAt": 1796414408413
+    },
+    "QB-M1-12": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156504153,
+      "nextReviewAt": 1796415704153
+    },
+    "QB-M1-13": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156480719,
+      "nextReviewAt": 1796415680719
+    },
+    "QB-M1-14": {
+      "attempts": 4,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796152849466,
+      "nextReviewAt": 1796412049466
+    },
+    "M1-A-03": {
+      "attempts": 4,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156987621,
+      "nextReviewAt": 1796416187621
+    },
+    "M1-I-02": {
+      "attempts": 3,
+      "correctCount": 3,
+      "partialCount": 0,
+      "scoreSum": 3,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 3,
+      "lastSeen": 1796156495749,
+      "nextReviewAt": 1796415695749
+    },
+    "QB-M1-01": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796153262632,
+      "nextReviewAt": 1796239662632
+    },
+    "QB-M1-02": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796156980406,
+      "nextReviewAt": 1796243380406
+    },
+    "QB-M1-09": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796155166832,
+      "nextReviewAt": 1796241566832
+    },
+    "QB-M1-07": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796155192984,
+      "nextReviewAt": 1796241592984
+    },
+    "QB-M1-04": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796153358126,
+      "nextReviewAt": 1796239758126
+    },
+    "QB-M1-06": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796153249809,
+      "nextReviewAt": 1796239649809
+    },
+    "QB-M1-10": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796155181395,
+      "nextReviewAt": 1796241581395
+    },
+    "QB-M1-05": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796156599581,
+      "nextReviewAt": 1796242999581
+    },
+    "M1-I-04": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796156995882,
+      "nextReviewAt": 1796243395882
+    },
+    "QB-M1-03": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796156522294,
+      "nextReviewAt": 1796242922294
+    },
+    "QB-M1-08": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796156631433,
+      "nextReviewAt": 1796243031433
+    },
+    "M1-A-01": {
+      "attempts": 2,
+      "correctCount": 2,
+      "partialCount": 0,
+      "scoreSum": 2,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 2,
+      "lastSeen": 1796153328866,
+      "nextReviewAt": 1796239728866
+    },
+    "QB-M1-11": {
+      "attempts": 2,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 1,
+      "bestScore": 0,
+      "lastScore": 0,
+      "streak": 0,
+      "lastSeen": 1796153225802,
+      "nextReviewAt": 1796153825802
+    },
+    "AR-M1-04": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 0.85,
+      "bestScore": 0.85,
+      "lastScore": 0.85,
+      "streak": 3,
+      "lastSeen": 1796153171535,
+      "nextReviewAt": 1796412371535
+    },
+    "AR-M1-03": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 0.85,
+      "bestScore": 0.85,
+      "lastScore": 0.85,
+      "streak": 8,
+      "lastSeen": 1796154603816,
+      "nextReviewAt": 1796413803816
+    },
+    "VAR-M1-BOOT": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 1,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 1,
+      "lastSeen": 1796155157255,
+      "nextReviewAt": 1796169557255
+    },
+    "AR-M1-02": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 0.85,
+      "bestScore": 0.9,
+      "lastScore": 0.85,
+      "streak": 3,
+      "lastSeen": 1796156437649,
+      "nextReviewAt": 1796415637649
+    },
+    "VAR-M1-RUNLEVEL": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 1,
+      "bestScore": 1,
+      "lastScore": 1,
+      "streak": 1,
+      "lastSeen": 1796156615061,
+      "nextReviewAt": 1796171015061
+    },
+    "AR-M1-01": {
+      "attempts": 1,
+      "correctCount": 1,
+      "partialCount": 0,
+      "scoreSum": 0.85,
+      "bestScore": 0.85,
+      "lastScore": 0.85,
+      "streak": 1,
+      "lastSeen": 1796156855978,
+      "nextReviewAt": 1796171255978
+    }
+  },
+  "checklist": {
+    "M1-C1": false,
+    "M1-C2": false
+  },
+  "completedLessons": {
+    "M1-L1": true,
+    "M1-L2": true,
+    "M1-L3": true
+  },
+  "sanityMastered": {},
+  "bookmarkedQuestions": {},
+  "recentQuestionIds": [
+    "M1-F-02",
+    "QB-M1-14",
+    "AR-M1-04",
+    "QB-M1-11",
+    "QB-M1-06",
+    "QB-M1-01",
+    "M1-I-03",
+    "EX-M1-01",
+    "M1-I-01",
+    "M1-A-01",
+    "QB-M1-04",
+    "AR-M1-03",
+    "VAR-M1-BOOT",
+    "QB-M1-09",
+    "M1-F-04",
+    "QB-M1-10",
+    "QB-M1-07",
+    "M1-A-02",
+    "EX-M1-04",
+    "AR-M1-02",
+    "QB-M1-13",
+    "M1-I-02",
+    "QB-M1-12",
+    "QB-M1-03",
+    "EX-M1-02",
+    "M1-F-03",
+    "QB-M1-05",
+    "VAR-M1-RUNLEVEL",
+    "QB-M1-08",
+    "AR-M1-01",
+    "M1-A-04",
+    "QB-M1-02",
+    "M1-A-03",
+    "M1-I-04"
+  ],
+  "lastLessonId": "M1-L4",
+  "sessions": [
+    {
+      "date": "2026-12-01T13:29:13.838Z",
+      "mode": "M1-L1: Inside a Computer: CPU, Bus Contention, Interrupts & DMA",
+      "score": 5,
+      "total": 6,
+      "pct": 83
+    },
+    {
+      "date": "2026-12-01T13:41:39.547Z",
+      "mode": "M1-L2: The Boot Relay Race: From Power Button to GRUB",
+      "score": 6,
+      "total": 6,
+      "pct": 100
+    },
+    {
+      "date": "2026-12-01T16:35:47.471Z",
+      "mode": "M1-L3: Kernel Wake-Up, PID 1 & Traditional Runlevels",
+      "score": 6,
+      "total": 6,
+      "pct": 100
+    },
+    {
+      "date": "2026-12-01T18:25:49.971Z",
+      "mode": "M1-L4: How Text Login Actually Works (getty → login → Shell)",
+      "score": 4,
+      "total": 6,
+      "pct": 67
+    },
+    {
+      "date": "2026-12-01T18:25:59.293Z",
+      "mode": "Retry Incorrect: M1-L4: How Text Login Actually Works (getty → login → Shell)",
+      "score": 2,
+      "total": 2,
+      "pct": 100
+    },
+    {
+      "date": "2026-12-01T18:40:33.862Z",
+      "mode": "M1 (all)",
+      "score": 30,
+      "total": 30,
+      "pct": 100
+    },
+    {
+      "date": "2026-12-01T20:29:56.286Z",
+      "mode": "M1 (all)",
+      "score": 32.4,
+      "total": 34,
+      "pct": 95,
+      "seed": 2019733786,
+      "snapshots": [
+        {
+          "id": "M1-F-02",
+          "originalId": "M1-F-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-14",
+          "originalId": "QB-M1-14",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            3,
+            1,
+            0,
+            2
+          ]
+        },
+        {
+          "id": "AR-M1-04",
+          "originalId": "AR-M1-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-11",
+          "originalId": "QB-M1-11",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            1,
+            0,
+            3,
+            2
+          ]
+        },
+        {
+          "id": "QB-M1-06",
+          "originalId": "QB-M1-06",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            1,
+            3,
+            0
+          ]
+        },
+        {
+          "id": "QB-M1-01",
+          "originalId": "QB-M1-01",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            1,
+            3,
+            2,
+            0
+          ]
+        },
+        {
+          "id": "M1-I-03",
+          "originalId": "M1-I-03",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "EX-M1-01",
+          "originalId": "EX-M1-01",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            1,
+            0,
+            3
+          ]
+        },
+        {
+          "id": "M1-I-01",
+          "originalId": "M1-I-01",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            3,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "M1-A-01",
+          "originalId": "M1-A-01",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            1,
+            0,
+            3
+          ]
+        },
+        {
+          "id": "QB-M1-04",
+          "originalId": "QB-M1-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            3,
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "id": "AR-M1-03",
+          "originalId": "AR-M1-03",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "VAR-M1-BOOT-mbr-limit",
+          "originalId": "VAR-M1-BOOT",
+          "templateId": "VAR-M1-BOOT",
+          "isVariant": true,
+          "variantSeed": 3033638012,
+          "optionPerm": [
+            0,
+            1,
+            3,
+            2
+          ]
+        },
+        {
+          "id": "QB-M1-09",
+          "originalId": "QB-M1-09",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "M1-F-04",
+          "originalId": "M1-F-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-10",
+          "originalId": "QB-M1-10",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            3,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "QB-M1-07",
+          "originalId": "QB-M1-07",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            1,
+            2,
+            3,
+            0
+          ]
+        },
+        {
+          "id": "M1-A-02",
+          "originalId": "M1-A-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "EX-M1-04",
+          "originalId": "EX-M1-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            3,
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "id": "AR-M1-02",
+          "originalId": "AR-M1-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-13",
+          "originalId": "QB-M1-13",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            3,
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "id": "M1-I-02",
+          "originalId": "M1-I-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-12",
+          "originalId": "QB-M1-12",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-03",
+          "originalId": "QB-M1-03",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "id": "EX-M1-02",
+          "originalId": "EX-M1-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            0,
+            1,
+            3
+          ]
+        },
+        {
+          "id": "M1-F-03",
+          "originalId": "M1-F-03",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "QB-M1-05",
+          "originalId": "QB-M1-05",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "VAR-M1-RUNLEVEL-2",
+          "originalId": "VAR-M1-RUNLEVEL",
+          "templateId": "VAR-M1-RUNLEVEL",
+          "isVariant": true,
+          "variantSeed": 379202251,
+          "optionPerm": [
+            2,
+            0,
+            1,
+            3
+          ]
+        },
+        {
+          "id": "QB-M1-08",
+          "originalId": "QB-M1-08",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            1,
+            3,
+            2,
+            0
+          ]
+        },
+        {
+          "id": "AR-M1-01",
+          "originalId": "AR-M1-01",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "M1-A-04",
+          "originalId": "M1-A-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            2,
+            1,
+            3,
+            0
+          ]
+        },
+        {
+          "id": "QB-M1-02",
+          "originalId": "QB-M1-02",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "M1-A-03",
+          "originalId": "M1-A-03",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": null
+        },
+        {
+          "id": "M1-I-04",
+          "originalId": "M1-I-04",
+          "templateId": null,
+          "isVariant": false,
+          "variantSeed": null,
+          "optionPerm": [
+            3,
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "mockHistory": []
+}
